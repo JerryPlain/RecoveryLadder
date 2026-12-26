@@ -1,5 +1,6 @@
 // RecoveryLadder: one failing episode, turn by turn. Whoever has the arm (the policy, a small correction, the agent)
-// gets an observation, decides, and acts; what the environment gives back is its next observation.
+// sees, works out what to do, and acts: the policy in one network, a correction by a search with the value and the world model, the
+// agent by reasoning and tools.
 // Everything is recorded; demo/data is written by scripts/report/export_demo.py.
 import * as THREE from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -10,8 +11,8 @@ import { bytes, createStage, fail, fit, reduced } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
 const RATE = { policy: 26, correction: 7, agent: 34 }; // steps per second
-const REST = { see: 1.6, think: 2.2, search: 1.1, free: 0.5, verdict: 1.1, stop: 2.6, turn: 0.7, end: 4 }; // seconds
-const BEATS = ["see", "think", "act"];
+const REST = { see: 1.6, think: 2.2, free: 0.5, verdict: 1.8, stop: 2.6, turn: 0.7, end: 4 }; // seconds
+const BEATS = ["see", "think", "try", "act"]; // "try" is the world model's, in a correction only
 const NUMBERS = ["fwd", "left", "up", "roll", "pitch", "yaw", "close"]; // what a plus means, seen from the robot
 const WAYS = [["back", "forward"], ["right", "left"], ["down", "up"]];
 const COLOUR = { seen: 0xecba55, asked: 0x6fabec, bad: 0xf08394 };
@@ -63,7 +64,7 @@ async function start() {
   function beats(t) {
     if (t.who === "policy") return [["act", (t.to - t.from) / RATE.policy]];
     if (t.who === "stop") return [["act", REST.stop]];
-    if (t.who === "correction") return [["see", 0.5], ["think", REST.search], ["act", (t.to - t.from) / RATE.correction], ["rest", REST.verdict]];
+    if (t.who === "correction") return [["see", 1.5], ["think", 1.8], ["try", 2.2], ["act", (t.to - t.from) / RATE.correction], ["rest", REST.verdict]];
     let at = t.from;
     const lines = t.code.split("\n").length;
     const calls = t.calls.map((c, k) => {
@@ -259,13 +260,15 @@ async function start() {
     for (const pre of el[beat].in.querySelectorAll("pre")) pre.classList.toggle("is-long", pre.scrollHeight > pre.clientHeight + 2);
   }
   const actionsOf = (t) => E.parts.first.actions.subarray(t.from * 7, t.to * 7);
-  const promises = (until) =>
-    `<table class="fixes"><tr><th></th><th>promised</th><th>delivered</th><th></th></tr>${E.fixes
+  /** What each correction so far was expected to do to the value, and what it did. */
+  const promises = (until, rows) =>
+    `<table class="fixes"><tr><th></th><th>V before</th><th>expected</th><th>came true</th><th>delivered</th></tr>${E.fixes
+      .filter((c) => c === until || c.from < until.from || until.who === "stop")
+      .slice(-rows)
       .map((c) => {
-        const over = c.from < until.from || until.who === "stop";
-        const mine = c === until;
-        if (!over && !mine) return "";
-        return `<tr class="${mine ? "is-mine" : ""}"><td>step ${c.from}</td><td>${c.promised.toFixed(2)}</td><td class="then ${c.kept ? "good" : "bad"}">${minus(c.delivered.toFixed(2))}</td><td class="then ${c.kept ? "good" : "bad"}">${c.kept ? "kept" : "broken"}</td></tr>`;
+        const [before, expected, real] = c.v.map((x) => minus(x.toFixed(2)));
+        const how = `then ${c.kept ? "good" : "bad"}`;
+        return `<tr class="${c === until ? "is-mine" : ""}"><td>step ${c.from}</td><td>${before}</td><td>${expected}</td><td class="then">${real}</td><td class="${how}">${c.share < 0 ? "got worse" : `${Math.round(100 * c.share)} %`}</td></tr>`;
       })
       .join("")}</table>`;
   const CAMERA = { agentview: "camera across the table", wrist: "wrist camera", "both cameras": "both cameras" };
@@ -275,28 +278,29 @@ async function start() {
   const PANEL = {
     policy(t) {
       const asked = E.turns.filter((x) => x.who === "policy");
-      $("who").textContent = "π0.5, the frozen policy";
+      $("who").textContent = "π0.5, the policy";
       $("count").textContent = `${asked.indexOf(t) + 1} of ${asked.length}`;
-      $("line").textContent = "Two pictures in, the next five moves out, four times a second.";
+      $("line").textContent = "A vision-language-action model (VLA). It is never changed.";
       set("see", "Observation", "two pictures, the arm’s pose, the task", views(t.row));
-      set("think", "Reasoning", "none: a network turns the pictures straight into moves", "");
-      set("act", "Action", many(t.to - t.from, "step"), `${moves([["policy", "It goes", actionsOf(t)]])}${curve}<p class="small">Blue: how far from success the robot seems. Above the dotted line, a correction starts.</p>`);
+      set("think", "Network", "no reasoning: from pictures straight to moves", '<p class="say">It answers with the next ten moves. Five are executed, then it is asked again.</p>');
+      set("act", "Action", many(t.to - t.from, "step"), `${moves([["policy", "It goes", actionsOf(t)]])}${curve}<p class="small"><b>V</b> watches every step: the lower, the closer to success. Above the dotted line, a correction starts.</p>`);
     },
     correction(t) {
       const k = E.fixes.indexOf(t);
       $("who").textContent = "A small correction";
       $("count").textContent = `${k + 1} of ${E.fixes.length}`;
-      $("line").textContent = t.kept ? "The alarm rang. Five changed steps, and it got better, as promised." : k && !E.fixes[k - 1].kept ? "Again it promised to get better, and did not deliver." : "It promised to get better, and did not deliver.";
-      set("see", "Observation", "the same pictures, and π0.5’s next moves", views(t.row));
-      set("think", "Reasoning", "a search: it tries 1,280 changes in a learned model", moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "The best change", actionsOf(t)]]));
-      set("act", "Action", "five steps, then it checks the promise", `${promises(t)}<p class="small">How much closer to success a correction should bring the robot, and how much it did.</p>`);
+      $("line").textContent = "No reasoning here: two learned networks and a search.";
+      set("see", "V", "how far from success?", `${curve}<p class="say">Over the last three steps V is at <b>${minus(E.value[t.from].toFixed(2))}</b>. By step ${t.from} only <b>${E.threshold[t.from].toFixed(2)}</b> is allowed: the alarm rings.</p>`);
+      set("think", "Planner", "what could be changed?", '<p class="say">It takes π0.5’s next ten moves and tries 1,280 changes of them: five times 256, each time closer to the best 26.</p>');
+      set("try", "World model", "where would each change lead?", `<p class="say">It predicts ten steps ahead for each, without moving the robot. V scores what it predicts, and the best one wins.</p>${moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "The best change goes", actionsOf(t)]])}`);
+      set("act", "Action", "five steps of it, then V checks if it came true", promises(t, 3));
     },
     stop(t) {
       $("who").textContent = "Stop";
       $("count").textContent = `step ${E.stop}`;
       $("line").textContent = "Two broken promises in a row: small corrections are over. The agent gets the arm exactly as it stands.";
-      set("think", "The record", "", promises(t));
-      set("act", "The rule", "", '<p class="rule">A promise is broken when less than a quarter of it was delivered.</p>');
+      set("think", "What the corrections promised", "and what came true", promises(t, 9));
+      set("act", "The rule", "", '<p class="rule">Every correction promises a drop of V. If it delivers less than a quarter of it, the promise is broken.</p>');
     },
     agent(t) {
       const k = E.agent.indexOf(t);
@@ -399,6 +403,7 @@ async function start() {
       built = t;
       $("talk").dataset.who = t.who;
       el.see.root.hidden = t.who === "stop";
+      el.try.root.hidden = t.who !== "correction";
       PANEL[t.who](t);
       draw();
       document.querySelectorAll("[data-turn]").forEach((x) => {
@@ -406,7 +411,7 @@ async function start() {
         x.classList.toggle("is-past", +x.dataset.turn < index);
       });
     }
-    const order = { see: 0, think: 1, write: 2, act: 2, rest: 3 }[n.beat];
+    const order = { see: 0, think: 1, try: 2, write: 3, act: 3, rest: 4 }[n.beat];
     BEATS.forEach((k, i) => {
       el[k].root.classList.toggle("is-on", i === order || t.who === "policy");
       el[k].root.classList.toggle("is-to-come", i > order);
@@ -415,7 +420,7 @@ async function start() {
       const code = el.act.in.querySelectorAll("pre span");
       const c = t.calls[n.call];
       code.forEach((line, i) => {
-        line.classList.toggle("is-in", c || order === 3 || (n.beat === "write" && n.share * 1.25 > (i + 1) / (code.length + 1)));
+        line.classList.toggle("is-in", c || order === 4 || (n.beat === "write" && n.share * 1.25 > (i + 1) / (code.length + 1)));
         line.classList.toggle("is-on", c?.line === i);
       });
       el.act.in.querySelectorAll("tr").forEach((tr, i) => {
@@ -425,8 +430,8 @@ async function start() {
         tr.classList.toggle("is-back", n.call > i - 1 || (n.call === i - 1 && (t.calls[i - 1].steps ? n.step >= t.calls[i - 1].to : n.share > 0.45)));
       });
     } else if (t.who === "correction") el.act.root.classList.toggle("is-told", n.beat === "rest");
-    const canvas = el.act.in.querySelector(".curve");
-    if (canvas) value(canvas, n.step);
+    const canvas = $("talk").querySelector(".curve");
+    if (canvas) value(canvas, t.who === "correction" ? t.from : n.step);
     $("end").classList.toggle("is-on", index === E.turns.length - 1 && n.beat === "rest");
     const cellNow = turnsEl.querySelector(".is-on");
     cellNow?.style.setProperty("--p", `${(100 * Math.min(1, time / length(t))).toFixed(1)}%`);

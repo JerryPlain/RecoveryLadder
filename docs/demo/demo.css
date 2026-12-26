@@ -247,7 +247,8 @@
 .beat[hidden] {
   display: none;
 }
-.beat[data-beat="think"] {
+.beat[data-beat="think"],
+.beat[data-beat="try"] {
   flex: 0 1 auto;
 }
 .beat[data-beat="act"] {
@@ -273,14 +274,12 @@
   color: var(--ink);
   transition: background 0.3s, color 0.3s;
 }
-.beat[data-beat="see"] h3::before {
-  content: "1";
+.talk {
+  counter-reset: beat;
 }
-.beat[data-beat="think"] h3::before {
-  content: "2";
-}
-.beat[data-beat="act"] h3::before {
-  content: "3";
+.beat h3::before {
+  counter-increment: beat;
+  content: counter(beat);
 }
 [data-who="stop"] .beat h3::before {
   display: none;
@@ -305,6 +304,9 @@
   line-height: 1.2;
   color: var(--text);
   transition: color 0.3s;
+}
+.beat h3 span {
+  white-space: nowrap;
 }
 .beat h3 em {
   font-size: 14.5px;
@@ -431,6 +433,27 @@
 }
 .raw:hover {
   color: var(--ink);
+}
+.talk .say {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.say b,
+.small b {
+  font-weight: 600;
+  color: var(--ink);
+}
+[data-who="correction"] .curve {
+  height: 62px;
+  margin-bottom: 6px;
+}
+[data-who="correction"] .say + .wish {
+  margin-top: 6px;
+}
+[data-who="correction"] .fixes td {
+  height: 27px;
 }
 .talk .thought {
   margin: 0;
@@ -1095,20 +1118,40 @@
 #turns-of-the-agent .part__line {
   max-width: none;
 }
-#turns-of-the-agent .part__line a {
+#turns-of-the-agent a {
   text-decoration: underline;
   text-decoration-color: var(--faint);
   text-underline-offset: 3px;
 }
-/* the three steps of a round, said once before they are played */
+#turns-of-the-agent h3 {
+  margin: 24px 0 0;
+  line-height: 1.35;
+  font-size: 20px;
+  font-weight: 620;
+}
+#turns-of-the-agent h3 span {
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--muted);
+}
+#turns-of-the-agent .gold {
+  color: var(--gold);
+}
+#turns-of-the-agent .blue {
+  color: var(--ours);
+}
+/* the steps of a correction and of the agent, said once before they are played */
 .loop {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px 40px;
-  margin: 20px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
+}
+.loop--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .loop li {
   position: relative;
@@ -1137,6 +1180,12 @@
 
 /* a low window: the same three beats, a little closer together */
 @media (max-height: 980px) and (min-width: 1181px) {
+  [data-who="correction"] .curve {
+    height: 48px;
+  }
+  [data-who="correction"] .fixes td {
+    height: 24px;
+  }
   .beat {
     padding: 10px 0 11px;
   }
@@ -1174,6 +1223,9 @@
   }
   .rate i {
     display: none;
+  }
+  .loop--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .play {
     grid-template-columns: minmax(0, 1fr);
@@ -1218,7 +1270,7 @@
     height: 42px;
     font-size: 12.5px;
   }
-  .loop {
+  .loop.loop {
     grid-template-columns: minmax(0, 1fr);
   }
   .group--agent p {
