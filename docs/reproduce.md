@@ -80,6 +80,8 @@ MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_stills.py t5_val277 --ou
 "$MODELS_PYTHON" scripts/report/figures.py --scenes stills              # with the two figures that show scenes
 "$MODELS_PYTHON" scripts/report/pipeline.py --scenes stills             # the figure of the method
 "$MODELS_PYTHON" scripts/report/harness.py                              # the figure of the agent
+MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/imagine.py t0_s17 t9_s18 t5_s18 --draw seen     # where the world model saw the hand go:
+"$MODELS_PYTHON" scripts/report/imagine.py t0_s17 t9_s18 t5_s18 --from seen                      # results/moments/<episode>_imagined.npz
 MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/export_demo.py t0_s17 t9_s18 t5_s18     # docs/demo/data
 python -m http.server -d docs                                           # the page, at localhost:8000
 ```

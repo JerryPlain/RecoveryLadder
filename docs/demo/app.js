@@ -6,15 +6,17 @@ import * as THREE from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
-import { DATA, furnish, json, solids } from "./room.js";
+import { DATA, furnish, ghost, json, solids } from "./room.js";
 import { bytes, createStage, fail, fit, reduced } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
-const RATE = { policy: 26, correction: 7, agent: 34 }; // steps per second
-const REST = { see: 1.6, think: 2.2, free: 0.5, verdict: 1.8, stop: 2.6, turn: 0.7, end: 4 }; // seconds
+const RATE = { policy: 26, correction: 5, agent: 34 }; // steps per second
+const REST = { see: 1.6, think: 2.2, free: 0.5, verdict: 3.2, stop: 2.6, turn: 0.7, end: 4 }; // seconds
 const BEATS = ["see", "think", "try", "act"]; // "try" is the world model's, in a correction only
 const NUMBERS = ["fwd", "left", "up", "roll", "pitch", "yaw", "close"]; // what a plus means, seen from the robot
 const WAYS = [["back", "forward"], ["right", "left"], ["down", "up"]];
+const HAND = ["gripper0_right_gripper", "gripper0_leftfinger", "gripper0_rightfinger"]; // the bodies of the hand, as export_demo.py writes them
+const AHEAD = 5; // steps of a correction that are executed, and that the imagined hand is shown for
 const COLOUR = { seen: 0xecba55, asked: 0x6fabec, bad: 0xf08394 };
 
 const box = $("stage");
@@ -29,18 +31,24 @@ async function start() {
 
   // ---------------------------------------------------------------- the room
   const WIDE = { position: [1.42, 0.62, 1.74], target: [-0.27, -0.03, 1.07] };
+  const CLOSE = [0.76, 0.36, 0.3]; // from the hand, while a correction moves it
   const NEAR = { position: [1.17, 0.53, 1.77], target: [-0.16, -0.05, 1.13] };
   const stage = createStage(box, { ...WIDE, fov: 30, shadow: 1.5, distance: [0.5, 4], light: [0.9, 1.3, 2.4], aspect: 1.12 });
   const { scene, camera, controls } = stage;
   stage.floor({ square: 0.3, radius: 4.2, centre: [0, 0] });
 
   const room = furnish(scene, solid);
+  const imagined = ghost(scene, solid, HAND, COLOUR.seen);
 
   // ---------------------------------------------------------------- the recordings
   const floats = (at, n) => new Float32Array(motion, at, n);
   const episodes = all.map((e) => {
     const fixes = e.turns.filter((t) => t.who === "correction");
-    fixes.forEach((t, i) => (t.proposed = floats(e.proposed + i * 35 * 4, 35)));
+    const points = (AHEAD + 1) * 3; // of the imagined hand: where it is, and after each step
+    fixes.forEach((t, i) => {
+      t.proposed = floats(e.proposed + i * 35 * 4, 35);
+      t.imagined = { hand: floats(e.imagined.hand + i * points * 4, points), poses: new Int16Array(motion, e.imagined.poses + i * points * 14, points * 7) };
+    });
     const first = e.turns.filter((t) => t.who !== "agent");
     first.forEach((t, i) => (t.row = i));
     const agent = e.turns.filter((t) => t.who === "agent");
@@ -64,7 +72,7 @@ async function start() {
   function beats(t) {
     if (t.who === "policy") return [["act", (t.to - t.from) / RATE.policy]];
     if (t.who === "stop") return [["act", REST.stop]];
-    if (t.who === "correction") return [["see", 1.5], ["think", 1.8], ["try", 2.2], ["act", (t.to - t.from) / RATE.correction], ["rest", REST.verdict]];
+    if (t.who === "correction") return [["see", 1.5], ["think", 1.8], ["try", 3], ["act", (t.to - t.from) / RATE.correction], ["rest", REST.verdict]];
     let at = t.from;
     const lines = t.code.split("\n").length;
     const calls = t.calls.map((c, k) => {
@@ -113,7 +121,7 @@ async function start() {
     inks.push(m);
     return m;
   }
-  const INK = { seen: ink(COLOUR.seen, 2), asked: ink(COLOUR.asked, 2, true), path: ink(0xa2ccf4, 3.2) };
+  const INK = { seen: ink(COLOUR.seen, 2), asked: ink(COLOUR.asked, 2, true), path: ink(0xa2ccf4, 3.2), imagined: ink(COLOUR.seen, 3.2), gap: ink(0xffffff, 1.6) };
   function segments(points, m) {
     const g = new LineSegmentsGeometry();
     g.setPositions(points.flatMap((p) => [p.x, p.y, p.z]));
@@ -136,22 +144,40 @@ async function start() {
     for (const u of [-1, 1]) for (const v of [-1, 1]) out.push(at(-1, u, v), at(1, u, v), at(u, -1, v), at(u, 1, v), at(u, v, -1), at(u, v, 1));
     return out;
   }
+  const point = (path, i) => new THREE.Vector3(path[i * 3], path[i * 3 + 1], path[i * 3 + 2]);
+  /** The path from one step to another as pairs of points. */
+  const trail = (path, from, to) => Array.from({ length: to - from }, (_, i) => [point(path, from + i), point(path, from + i + 1)]).flat();
+  function tag(at, text, kind) {
+    const el = document.createElement("span");
+    el.className = `tag tag--${kind}`;
+    el.innerHTML = text;
+    $("tags").append(el);
+    return { el, at };
+  }
+  /** Of a correction: the hand's way in the world model, its way in truth, and what lies between the two ends. */
+  function foreseen(t) {
+    const { hand } = E.parts.first;
+    const [there, here] = [point(t.imagined.hand, AHEAD), point(hand, t.to)];
+    const mark = {
+      fix: t,
+      ahead: segments(trail(t.imagined.hand, 0, AHEAD), INK.imagined),
+      path: segments(trail(hand, t.from, t.to), INK.path),
+      gap: segments([there, here], INK.gap),
+      tags: [tag(there, "imagined<small>where five steps should lead</small>", "seen"), tag(there.clone().lerp(here, 0.5), `${apart(t)} apart<small>imagined and real</small>`, "gap")],
+    };
+    marks.add(mark.ahead, mark.path, mark.gap);
+    return mark;
+  }
   function draw() {
     marks.clear();
     $("tags").replaceChildren();
     shown = [];
     const t = T();
+    if (t.who === "correction") shown = [foreseen(t)];
     if (t.who !== "agent") return;
     const hand = E.parts.agent.hand;
     t.calls.forEach((c, k) => {
       const g = new THREE.Group();
-      const tag = (at, text, kind) => {
-        const el = document.createElement("span");
-        el.className = `tag tag--${kind}`;
-        el.innerHTML = text;
-        $("tags").append(el);
-        return { el, at };
-      };
       const mark = { call: k, group: g, tags: [], spots: [] };
       if (c.box) {
         g.add(segments(boxLines(c.box), INK.seen));
@@ -167,9 +193,8 @@ async function start() {
         mark.spots.push(s);
       }
       if (c.target && c.steps) {
-        const from = new THREE.Vector3(hand[c.from * 3], hand[c.from * 3 + 1], hand[c.from * 3 + 2]);
         const to = world(c.target);
-        g.add(segments([from, to], INK.asked));
+        g.add(segments([point(hand, c.from), to], INK.asked));
         for (const shape of [ringShape, coreShape]) {
           const ring = new THREE.Mesh(shape, ringInk);
           ring.position.copy(to);
@@ -180,9 +205,7 @@ async function start() {
         mark.tags.push(tag(to, `goto<small>${coords(c.target)}</small>`, "asked"));
       }
       if (c.name === "goto" && c.steps) {
-        const way = [];
-        for (let i = c.from; i < c.to; i++) for (const j of [i, i + 1]) way.push(new THREE.Vector3(hand[j * 3], hand[j * 3 + 1], hand[j * 3 + 2]));
-        mark.path = segments(way, INK.path);
+        mark.path = segments(trail(hand, c.from, c.to), INK.path);
         g.add(mark.path);
       }
       marks.add(g);
@@ -190,10 +213,33 @@ async function start() {
     });
   }
   const spot = new THREE.Vector3();
+  /** A tag stands above its point, or below it, inside the stage. */
+  function pin({ el, at }, on, w, h, below = false) {
+    spot.copy(at).project(camera);
+    const x = Math.min(w - 96, Math.max(96, ((spot.x + 1) / 2) * w));
+    const y = Math.max(118, ((1 - spot.y) / 2) * h);
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${below ? "38px" : "calc(-100% - 16px)"})`;
+    el.classList.toggle("is-on", on);
+  }
+  /** First the world model's hand goes and the robot waits; then the robot goes, and what lies between them shows. */
+  function foresee({ fix, ahead, path, gap, tags }, n, w, h) {
+    const { beat, share } = n;
+    const gone = { see: 0, think: 0, try: Math.min(1, share / 0.6) }[beat] ?? 1;
+    imagined(fix.imagined.poses, gone * AHEAD, Math.min(1, 3 * gone) * 0.62);
+    ahead.visible = gone > 0;
+    ahead.geometry.instanceCount = Math.ceil(gone * AHEAD);
+    path.geometry.instanceCount = Math.max(0, Math.ceil(n.step - fix.from));
+    path.visible = n.step > fix.from;
+    gap.visible = beat === "rest";
+    pin(tags[0], gone > 0 && beat !== "rest", w, h, true);
+    pin(tags[1], beat === "rest", w, h, true);
+  }
   function place(n) {
     const w = box.clientWidth;
     const h = box.clientHeight;
     for (const m of inks) m.resolution.set(w, h);
+    if (T().who === "correction") return foresee(shown[0], n, w, h);
+    imagined(null, 0, 0);
     const lastMeasure = shown.reduce((found, m) => (m.tags.length && m.call <= n.call ? m.call : found), -1);
     for (const m of shown) {
       const c = T().calls[m.call];
@@ -201,13 +247,7 @@ async function start() {
       m.group.visible = on;
       if (m.path) m.path.geometry.instanceCount = n.call > m.call ? c.steps : Math.max(0, Math.floor(n.step - c.from));
       m.spots.forEach((s, i) => (s.visible = n.call > m.call || n.share > 0.3 + (0.6 * i) / m.spots.length));
-      for (const { el, at } of m.tags) {
-        spot.copy(at).project(camera);
-        const x = Math.min(w - 96, Math.max(96, ((spot.x + 1) / 2) * w));
-        const y = Math.max(118, ((1 - spot.y) / 2) * h);
-        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, calc(-100% - 16px))`;
-        el.classList.toggle("is-on", on && (n.call === Infinity ? m.call === lastMeasure : n.call === m.call || m.call === lastMeasure));
-      }
+      for (const x of m.tags) pin(x, on && (n.call === Infinity ? m.call === lastMeasure : n.call === m.call || m.call === lastMeasure), w, h);
     }
   }
 
@@ -230,20 +270,32 @@ async function start() {
     const at = `background-image:url(${DATA}${E.episode}_policy.webp);background-size:200% ${E.rows * 100}%;background-position-y:${E.rows > 1 ? (100 * row) / (E.rows - 1) : 0}%`;
     return `<div class="pics"><i class="view" role="img" aria-label="The camera across the table" style="${at};background-position-x:0"><span>across the table</span></i><i class="view" role="img" aria-label="The camera on the wrist" style="${at};background-position-x:100%"><span>on the wrist</span></i></div>`;
   };
+  /** A move in words, from how far it goes forward, left and up: the directions that matter, the main one first. */
+  function towards(by) {
+    const most = Math.max(...by.map(Math.abs));
+    const ways = by
+      .map((v, i) => ({ way: WAYS[i][+(v > 0)], share: Math.abs(v) / most }))
+      .filter((w) => w.share > 0.3)
+      .sort((x, y) => y.share - x.share)
+      .map((w) => (w.share < 0.6 ? `a little ${w.way}` : w.way));
+    return [ways.slice(0, -1).join(", "), ways.at(-1)].filter(Boolean).join(" and ");
+  }
+  const cm = (metres) => `${Math.round(100 * metres)} cm`;
+  /** How far the hand is in truth from where the world model saw it, after the five steps. */
+  const apart = (t) => cm(point(t.imagined.hand, AHEAD).distanceTo(point(E.parts.first.hand, t.to)));
+  /** Where a path leads, in words. */
+  function leads(path, from, to) {
+    const by = point(path, to).sub(point(path, from));
+    return by.length() < 0.005 ? "stays where it is" : `${cm(by.length())} ${towards(by.toArray())}`;
+  }
   /** Several steps' actions as one move: how far back or forward, right or left, down or up, and what the hand does. */
   function move(actions) {
     const steps = actions.length / 7;
     const mean = (i) => actions.reduce((sum, v, k) => sum + (k % 7 === i ? v : 0), 0) / steps;
     const by = [mean(0), mean(1), mean(2)];
-    const most = Math.max(...by.map(Math.abs));
-    const words = by
-      .map((v, i) => ({ way: WAYS[i][+(v > 0)], share: Math.abs(v) / most }))
-      .filter((w) => w.share > 0.3)
-      .sort((x, y) => y.share - x.share)
-      .map((w) => (w.share < 0.6 ? `a little ${w.way}` : w.way));
     const shut = Array.from({ length: steps }, (_, k) => actions[k * 7 + 6] > 0);
     const hand = shut.every((x) => x === shut[0]) ? (shut[0] ? "closed" : "open") : shut.at(-1) ? "closing" : "opening";
-    return { by, words: `${most < 0.08 ? "almost still" : words.join(" and ")}, hand ${hand}` };
+    return { by, words: `${Math.max(...by.map(Math.abs)) < 0.08 ? "almost still" : towards(by)}, hand ${hand}` };
   }
   /** One line in words for each move, and below them how far each goes in every direction. */
   function moves(list) {
@@ -260,17 +312,23 @@ async function start() {
     for (const pre of el[beat].in.querySelectorAll("pre")) pre.classList.toggle("is-long", pre.scrollHeight > pre.clientHeight + 2);
   }
   const actionsOf = (t) => E.parts.first.actions.subarray(t.from * 7, t.to * 7);
-  /** What each correction so far was expected to do to the value, and what it did. */
-  const promises = (until, rows) =>
+  /** What every correction was expected to do to the value, and what it did. */
+  const promises = () =>
     `<table class="fixes"><tr><th></th><th>V before</th><th>expected</th><th>came true</th><th>delivered</th></tr>${E.fixes
-      .filter((c) => c === until || c.from < until.from || until.who === "stop")
-      .slice(-rows)
       .map((c) => {
         const [before, expected, real] = c.v.map((x) => minus(x.toFixed(2)));
-        const how = `then ${c.kept ? "good" : "bad"}`;
-        return `<tr class="${c === until ? "is-mine" : ""}"><td>step ${c.from}</td><td>${before}</td><td>${expected}</td><td class="then">${real}</td><td class="${how}">${c.share < 0 ? "got worse" : `${Math.round(100 * c.share)} %`}</td></tr>`;
+        return `<tr><td>step ${c.from}</td><td>${before}</td><td>${expected}</td><td>${real}</td><td class="${c.kept ? "good" : "bad"}">${c.share < 0 ? "got worse" : `${Math.round(100 * c.share)} %`}</td></tr>`;
       })
       .join("")}</table>`;
+  /** A correction as the world model saw it, next to what happened. */
+  function versus(t) {
+    const [before, expected, real] = t.v.map((x) => minus(x.toFixed(2)));
+    const worth = t.share < 0 ? 'V <b class="bad">got worse</b> instead of better' : `<b class="${t.kept ? "good" : "bad"}">${Math.round(100 * t.share)} %</b> of V’s promised drop came true`;
+    return `<table class="versus"><tr><th></th><th class="is-ahead">imagined</th><th class="is-real">real</th></tr>
+      <tr><td>the hand goes</td><td>${leads(t.imagined.hand, 0, AHEAD)}</td><td class="then">${leads(E.parts.first.hand, t.from, t.to)}</td></tr>
+      <tr><td>V, now ${before}</td><td>${expected}</td><td class="then">${real}</td></tr></table>
+      <p class="say then">The hand is <b>${apart(t)}</b> off, and ${worth}.</p>`;
+  }
   const CAMERA = { agentview: "camera across the table", wrist: "wrist camera", "both cameras": "both cameras" };
   const VIEW = { agentview: "across the table", wrist: "on the wrist", "both cameras": "across the table, on the wrist" };
   const curve = '<canvas class="curve" aria-label="The value over the steps, and the alarm\'s threshold"></canvas>';
@@ -290,16 +348,18 @@ async function start() {
       $("who").textContent = "A small correction";
       $("count").textContent = `${k + 1} of ${E.fixes.length}`;
       $("line").textContent = "No reasoning here: two learned networks and a search.";
-      set("see", "V", "how far from success?", `${curve}<p class="say">Over the last three steps V is at <b>${minus(E.value[t.from].toFixed(2))}</b>. By step ${t.from} only <b>${E.threshold[t.from].toFixed(2)}</b> is allowed: the alarm rings.</p>`);
+      const [is, allowed] = [E.value[t.from], E.threshold[t.from]];
+      const digits = is - allowed < 0.01 ? 3 : 2;
+      set("see", "V", "how far from success?", `${curve}<p class="say">V, mean of three steps: <b>${minus(is.toFixed(digits))}</b>. Allowed by step ${t.from}: <b>${allowed.toFixed(digits)}</b>. The alarm rings.</p>`);
       set("think", "Planner", "what could be changed?", '<p class="say">It takes π0.5’s next ten moves and tries 1,280 changes of them: five times 256, each time closer to the best 26.</p>');
-      set("try", "World model", "where would each change lead?", `<p class="say">It predicts ten steps ahead for each, without moving the robot. V scores what it predicts, and the best one wins.</p>${moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "The best change goes", actionsOf(t)]])}`);
-      set("act", "Action", "five steps of it, then V checks if it came true", promises(t, 3));
+      set("try", "World model", "where would each change lead?", `<p class="say">It predicts ten steps ahead for each, and V picks the best. <b class="gold">The gold hand</b> is where it sees the real one after five steps.</p>${moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "The best change goes", actionsOf(t)]])}`);
+      set("act", "Action", "five steps of the best change: does it come true?", versus(t));
     },
     stop(t) {
       $("who").textContent = "Stop";
       $("count").textContent = `step ${E.stop}`;
       $("line").textContent = "Two broken promises in a row: small corrections are over. The agent gets the arm exactly as it stands.";
-      set("think", "What the corrections promised", "and what came true", promises(t, 9));
+      set("think", "What the corrections promised", "and what came true", promises());
       set("act", "The rule", "", '<p class="rule">Every correction promises a drop of V. If it delivers less than a quarter of it, the promise is broken.</p>');
     },
     agent(t) {
@@ -558,18 +618,26 @@ async function start() {
     idle = false;
     $("hint").classList.add("is-done");
   });
-  let near = 0;
-  let clock = 0;
   const V = (v) => new THREE.Vector3(...v);
-  const views3 = { wide: [V(WIDE.position), V(WIDE.target)], near: [V(NEAR.position), V(NEAR.target)] };
-  function look(dt) {
+  const view = { position: V(WIDE.position), target: V(WIDE.target) };
+  /** Where the camera should be: at the whole table, at the hand while it is being corrected, or in between for the agent. */
+  function goal() {
+    const t = T();
+    const fix = E.fixes.findLast((c) => c.from <= t.from);
+    if (t.who === "agent") return { position: V(NEAR.position), target: V(NEAR.target) };
+    if (!fix || t.who === "stop") return { position: V(WIDE.position), target: V(WIDE.target) };
+    const target = point(E.parts.first.hand, fix.from).lerp(point(fix.imagined.hand, AHEAD), 0.5).add(V([0, 0, 0.05]));
+    return { position: target.clone().add(V(CLOSE)), target };
+  }
+  let clock = 0;
+  function look(dt, share = 1 - Math.exp(-1.6 * dt)) {
     clock += dt;
-    near += ((T().who === "agent" ? 1 : 0) - near) * (1 - Math.exp(-1.6 * dt));
-    controls.target.lerpVectors(views3.wide[1], views3.near[1], near);
-    camera.position.lerpVectors(views3.wide[0], views3.near[0], near);
-    const rel = camera.position.clone().sub(controls.target);
-    rel.applyAxisAngle(camera.up, 0.13 * Math.sin(clock * 0.16));
-    camera.position.copy(controls.target).add(rel);
+    const to = goal();
+    view.position.lerp(to.position, share);
+    view.target.lerp(to.target, share);
+    const rel = view.position.clone().sub(view.target).applyAxisAngle(camera.up, 0.13 * Math.sin(clock * 0.16));
+    controls.target.copy(view.target);
+    camera.position.copy(view.target).add(rel);
   }
 
   show(0);
@@ -580,7 +648,7 @@ async function start() {
     toggle(false);
     go(+query.get("turn"));
     if (query.has("at")) time = +query.get("at");
-    near = T().who === "agent" ? 1 : 0;
+    look(0, 1);
   }
   stage.run((dt) => {
     if (playing) advance(dt);

@@ -8,7 +8,7 @@ what whoever had the arm was shown, asked for and was told.
     compare.json                  the two episodes of ROWS, each played on in several ways from the step where they part; and where the arrays lie in
     compare.bin.gz                poses (int16) and the hand's path (float32)
     episodes.json                 per episode its turns: the policy's, the corrections, the agent's (agent_log.py); and where its arrays lie in
-    motion.bin.gz                 poses (int16), actions and the value (float32)
+    motion.bin.gz                 poses (int16), actions and the value (float32); and the hand where the world model saw it go (imagine.py)
     <episode>_policy.webp         the two pictures of each of the policy's turns, one turn below the other
     <episode>/<n>.webp            the agent's pictures
 
@@ -33,6 +33,7 @@ OUT = REPO / "docs" / "demo" / "data"
 CAPTIONS = REPO / "scripts" / "report" / "captions.json"
 METRES = 4.0                                              # int16 positions span -4 to 4 m, 0.12 mm apart
 PARTS = ("first", "agent")
+HAND = ("gripper0_right_gripper", "gripper0_leftfinger", "gripper0_rightfinger")
 ROWS = {"t0_val241": ("policy", "correct"), "t0_s17": ("policy", "correct", "agent")}         # the comparison: the same task, two failures
 VISUAL, MESH, BOX, CYLINDER = 1, 7, 6, 5                  # robosuite's group of visual geometry, and MuJoCo's types
 
@@ -192,6 +193,37 @@ def replay(scene, states, bodies, blob):
     return {"n": len(where), "poses": blob.add(np.round(packed * 32767).astype(np.int16)), "hand": blob.add(hand.astype(np.float32))}
 
 
+def imagined(scene, states, episode, blob):
+    """The hand where a correction began, and where the world model saw it after each of the five steps, for every correction."""
+    found = np.load(storyboard.REPO / "results" / "moments" / f"{episode}_imagined.npz")
+    ids, wrist = [body(scene, b) for b in HAND], body(scene, "robot0_right_hand")
+    poses, path = [], []
+    for step, ahead in zip(found["step"], found["hand"].astype(np.float64)):
+        for eight in (None, *ahead):
+            scene.put(states, step)
+            turn, at = np.eye(3), np.array(scene.sim.data.get_site_xpos("gripper0_grip_site"))
+            grip = at
+            if eight is not None:
+                for joint, opening in zip(("gripper0_finger_joint1", "gripper0_finger_joint2"), eight[6:]):
+                    scene.sim.data.set_joint_qpos(joint, opening)
+                scene.sim.forward()
+                turn, at = rotation(eight[3:6]) @ scene.data.xmat[wrist].reshape(3, 3).T, eight[:3]
+            for b in ids:
+                quat = np.zeros(4)
+                mujoco.mju_mat2Quat(quat, (turn @ scene.data.xmat[b].reshape(3, 3)).ravel())
+                poses.append(np.concatenate([(at + turn @ (scene.data.xpos[b] - grip)) / METRES, quat]))
+            path.append(at)
+    return {"poses": blob.add(np.round(np.array(poses) * 32767).astype(np.int16)), "hand": blob.add(np.array(path, np.float32))}
+
+
+def rotation(vector):
+    """The matrix of an axis-angle vector."""
+    angle, quat, out = np.linalg.norm(vector), np.zeros(4), np.zeros(9)
+    mujoco.mju_axisAngle2Quat(quat, vector / angle, angle)
+    mujoco.mju_quat2Mat(out, quat)
+    return out.reshape(3, 3)
+
+
 def body(scene, name):
     return mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, name)
 
@@ -242,6 +274,7 @@ def main():
         entry["value"] = motion.add(smoothed(data["values"]).astype(np.float32))
         entry["threshold"] = motion.add(threshold(np.arange(about["stop"] + 1)).astype(np.float32))
         entry["proposed"] = motion.add(data["proposed"].astype(np.float32))
+        entry["imagined"] = imagined(scene, data["first"], episode, motion)
 
         turns = before(data, about["stop"])
         Image.fromarray(policy_pictures(scene, data["first"], turns)).save(OUT / f"{episode}_policy.webp", quality=84, method=6)

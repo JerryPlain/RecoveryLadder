@@ -42,6 +42,7 @@
   line-height: 1.2;
   letter-spacing: -0.01em;
   color: var(--ink);
+  text-shadow: 0 0 12px rgb(10 15 22 / 0.85);
   pointer-events: none;
 }
 .stage__name small {
@@ -53,7 +54,7 @@
   color: var(--muted);
 }
 
-/* ---- names and places that the agent's calls are about, pinned to the scene */
+/* ---- names, places and distances, pinned to the scene */
 .tags {
   position: absolute;
   inset: 0;
@@ -83,6 +84,9 @@
 }
 .tag--asked {
   color: var(--sky);
+}
+.tag--gap {
+  color: var(--ink);
 }
 .tag.is-on {
   opacity: 1;
@@ -445,15 +449,15 @@
   font-weight: 600;
   color: var(--ink);
 }
+.say .gold {
+  color: var(--gold);
+}
 [data-who="correction"] .curve {
   height: 62px;
   margin-bottom: 6px;
 }
 [data-who="correction"] .say + .wish {
   margin-top: 6px;
-}
-[data-who="correction"] .fixes td {
-  height: 27px;
 }
 .talk .thought {
   margin: 0;
@@ -694,15 +698,48 @@
 .fixes th:not(:first-child) {
   text-align: right;
 }
-.fixes .is-mine td:first-child {
+.fixes td:last-child {
   font-weight: 600;
+}
+
+/* a correction as the world model saw it, and as it went */
+.versus {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+  line-height: 1.25;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.versus th {
+  padding: 0 0 3px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.versus .is-ahead {
+  color: var(--gold);
+}
+.versus .is-real {
+  color: var(--sky);
+}
+.versus td {
+  width: 38%;
+  height: 27px;
+  padding: 0 10px 0 0;
   color: var(--ink);
 }
-.fixes .then {
-  font-weight: 600;
+.versus td:first-child {
+  width: 24%;
+  color: var(--muted);
 }
-[data-who="correction"] .beat:not(.is-told) .is-mine .then {
-  color: transparent !important;
+.versus + .say {
+  margin-top: 5px;
+}
+.then {
+  transition: opacity 0.4s;
+}
+.beat:not(.is-told) > .beat__in .then {
+  opacity: 0;
 }
 
 /* ---- the rail */
@@ -1183,8 +1220,15 @@
   [data-who="correction"] .curve {
     height: 48px;
   }
-  [data-who="correction"] .fixes td {
-    height: 24px;
+  .versus td {
+    height: 22px;
+  }
+  .moves {
+    gap: 4px 12px;
+    margin-top: 6px;
+  }
+  .moves i {
+    height: 6px;
   }
   .beat {
     padding: 10px 0 11px;

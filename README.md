@@ -90,8 +90,9 @@ It is [Fast-RUA](https://github.com/roboterax/Fast-RUA) as released, and not onl
 functions, its segmentation model and its motions are used unchanged. Ours is the blue box. It stands in for Fast-RUA's own simulator, so that the
 agent wakes up in the middle of a failing episode and not at the start of a fresh one. The pictures, the code and the output are from the
 second episode above, reply 12 of 16. The **[interactive demo](https://jerryplain.github.io/RecoveryLadder/)** plays no help, small corrections and
-the agent side by side from the same moment, and then three rescues step by step: what $V$, the planner and the world model do in each small correction, and the
-agent's observation, reasoning and action in every round, with each tool it uses and what comes back.
+the agent side by side from the same moment, and then three rescues step by step: what $V$, the planner and the world model do in each small correction, with the hand
+where the world model saw it go next to where it went, and the agent's observation, reasoning and action in every round, with each tool it uses and
+what comes back.
 
 Every formula and setting, and each choice that the Back on Track paper leaves open: [`docs/architecture.md`](docs/architecture.md).
 

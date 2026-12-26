@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="demo/showcase.css?v=1" />
-    <link rel="stylesheet" href="demo/demo.css?v=5" />
+    <link rel="stylesheet" href="demo/demo.css?v=6" />
     <script type="importmap">
       {
         "imports": {
@@ -150,8 +150,8 @@
           <ol class="loop loop--four">
             <li><b>V, the value</b>a network that says how far the robot is from success. Too far for the time spent, and an alarm rings</li>
             <li><b>Planner</b>takes π0.5&rsquo;s next moves and tries 1,280 changes of them</li>
-            <li><b>World model</b>a network that predicts where each change would lead, without moving the robot. V finds the best</li>
-            <li><b>Action</b>five steps of the best change. V checks whether it came true, and π0.5 goes on</li>
+            <li><b>World model</b>a network that predicts where each change would lead, without moving the robot. V finds the best, and a gold hand shows where it should end</li>
+            <li><b>Action</b>five steps of the best change. Did it come true? Imagined and real, side by side. Then π0.5 goes on</li>
           </ol>
           <h3 class="blue">The agent <span>reasons and uses tools, as in <a href="https://arxiv.org/abs/2210.03629">ReAct</a></span></h3>
           <ol class="loop">
@@ -212,9 +212,11 @@
           </div>
         </div>
         <p class="fine">
-          Three recorded episodes in simulation, chosen among the agent&rsquo;s rescues. Every pose, picture, number and line of code is as it was in the run. The agent
+          Three recorded episodes in simulation, chosen among the agent&rsquo;s rescues. Every pose, picture, number and line of code is as it was in the run. Only the gold hand is worked out again,
+          with the same network, start and moves, to within about half a centimetre: the run had kept its V, but not its place. The agent
           runs as its authors evaluate it, with its written thinking switched off: the sentence under Reasoning is ours, read off its code. Its thinking time is cut short. Places are in metres from the arm&rsquo;s foot: forward, left, up.
           π0.5 is shown mirrored pictures, the way it was trained. V and the world model are learned for each task from 200 of π0.5&rsquo;s own episodes; −1 is success for V, and 1 is never.
+          The world model predicts the hand&rsquo;s place, and of the pictures only a summary in numbers, so the hand is all that can be drawn.
         </p>
         <dialog class="big" id="big"><img alt="" /><pre hidden></pre><p></p></dialog>
 
@@ -282,6 +284,6 @@
       </footer>
     </div>
     <script type="module" src="demo/compare.js?v=1"></script>
-    <script type="module" src="demo/app.js?v=5"></script>
+    <script type="module" src="demo/app.js?v=6"></script>
   </body>
 </html>
