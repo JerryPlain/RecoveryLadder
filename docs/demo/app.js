@@ -11,7 +11,9 @@ import { bytes, createStage, fail, fit, reduced } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
 const RATE = { policy: 26, correction: 5, agent: 34 }; // steps per second
-const REST = { see: 1.6, think: 2.2, free: 0.5, verdict: 3.2, stop: 2.6, turn: 0.7, end: 4 }; // seconds
+const REST = { see: 1.6, think: 2.2, free: 0.5, stop: 5, turn: 0.7, end: 4 }; // seconds
+// the four steps of a correction, one open at a time: the first correction of an episode leaves time to read them, the others less
+const READ = [{ see: 9, think: 10, try: 10, rest: 10 }, { see: 4, think: 3, try: 5, rest: 6 }];
 const BEATS = ["see", "think", "try", "act"]; // "try" is the world model's, in a correction only
 const NUMBERS = ["fwd", "left", "up", "roll", "pitch", "yaw", "close"]; // what a plus means, seen from the robot
 const WAYS = [["back", "forward"], ["right", "left"], ["down", "up"]];
@@ -46,6 +48,7 @@ async function start() {
     const fixes = e.turns.filter((t) => t.who === "correction");
     const points = (AHEAD + 1) * 3; // of the imagined hand: where it is, and after each step
     fixes.forEach((t, i) => {
+      t.read = READ[Math.min(i, 1)];
       t.proposed = floats(e.proposed + i * 35 * 4, 35);
       t.imagined = { hand: floats(e.imagined.hand + i * points * 4, points), poses: new Int16Array(motion, e.imagined.poses + i * points * 14, points * 7) };
     });
@@ -72,7 +75,7 @@ async function start() {
   function beats(t) {
     if (t.who === "policy") return [["act", (t.to - t.from) / RATE.policy]];
     if (t.who === "stop") return [["act", REST.stop]];
-    if (t.who === "correction") return [["see", 1.5], ["think", 1.8], ["try", 3], ["act", (t.to - t.from) / RATE.correction], ["rest", REST.verdict]];
+    if (t.who === "correction") return [...["see", "think", "try"].map((k) => [k, t.read[k]]), ["act", (t.to - t.from) / RATE.correction], ["rest", t.read.rest]];
     let at = t.from;
     const lines = t.code.split("\n").length;
     const calls = t.calls.map((c, k) => {
@@ -163,7 +166,7 @@ async function start() {
       ahead: segments(trail(t.imagined.hand, 0, AHEAD), INK.imagined),
       path: segments(trail(hand, t.from, t.to), INK.path),
       gap: segments([there, here], INK.gap),
-      tags: [tag(there, "imagined<small>where five steps should lead</small>", "seen"), tag(there.clone().lerp(here, 0.5), `${apart(t)} apart<small>imagined and real</small>`, "gap")],
+      tags: [tag(there, "predicted<small>where five steps should lead</small>", "seen"), tag(there.clone().lerp(here, 0.5), `${apart(t)} apart<small>predicted and real</small>`, "gap")],
     };
     marks.add(mark.ahead, mark.path, mark.gap);
     return mark;
@@ -224,7 +227,7 @@ async function start() {
   /** First the world model's hand goes and the robot waits; then the robot goes, and what lies between them shows. */
   function foresee({ fix, ahead, path, gap, tags }, n, w, h) {
     const { beat, share } = n;
-    const gone = { see: 0, think: 0, try: Math.min(1, share / 0.6) }[beat] ?? 1;
+    const gone = { see: 0, think: 0, try: Math.min(1, share / 0.35) }[beat] ?? 1;
     imagined(fix.imagined.poses, gone * AHEAD, Math.min(1, 3 * gone) * 0.62);
     ahead.visible = gone > 0;
     ahead.geometry.instanceCount = Math.ceil(gone * AHEAD);
@@ -312,23 +315,26 @@ async function start() {
     for (const pre of el[beat].in.querySelectorAll("pre")) pre.classList.toggle("is-long", pre.scrollHeight > pre.clientHeight + 2);
   }
   const actionsOf = (t) => E.parts.first.actions.subarray(t.from * 7, t.to * 7);
-  /** What every correction was expected to do to the value, and what it did. */
+  const two = (x) => minus(x.toFixed(2));
+  /** What every correction promised of the value, and what came of it. */
   const promises = () =>
-    `<table class="fixes"><tr><th></th><th>V before</th><th>expected</th><th>came true</th><th>delivered</th></tr>${E.fixes
-      .map((c) => {
-        const [before, expected, real] = c.v.map((x) => minus(x.toFixed(2)));
-        return `<tr><td>step ${c.from}</td><td>${before}</td><td>${expected}</td><td>${real}</td><td class="${c.kept ? "good" : "bad"}">${c.share < 0 ? "got worse" : `${Math.round(100 * c.share)} %`}</td></tr>`;
-      })
+    `<table class="fixes"><tr><th></th><th>V before</th><th>predicted</th><th>real</th><th>came true</th></tr>${E.fixes
+      .map((c) => `<tr><td>step ${c.from}</td>${c.v.map((x) => `<td>${two(x)}</td>`).join("")}<td class="${c.kept ? "good" : "bad"}">${c.share < 0 ? "got worse" : c.share > 1 ? "all of it" : `${Math.round(100 * c.share)} %`}</td></tr>`)
       .join("")}</table>`;
-  /** A correction as the world model saw it, next to what happened. */
-  function versus(t) {
-    const [before, expected, real] = t.v.map((x) => minus(x.toFixed(2)));
-    const worth = t.share < 0 ? 'V <b class="bad">got worse</b> instead of better' : `<b class="${t.kept ? "good" : "bad"}">${Math.round(100 * t.share)} %</b> of V’s promised drop came true`;
-    return `<table class="versus"><tr><th></th><th class="is-ahead">imagined</th><th class="is-real">real</th></tr>
-      <tr><td>the hand goes</td><td>${leads(t.imagined.hand, 0, AHEAD)}</td><td class="then">${leads(E.parts.first.hand, t.from, t.to)}</td></tr>
-      <tr><td>V, now ${before}</td><td>${expected}</td><td class="then">${real}</td></tr></table>
-      <p class="say then">The hand is <b>${apart(t)}</b> off, and ${worth}.</p>`;
+  /** What a correction delivered, and what follows from it. */
+  function verdict(t) {
+    const [before, expected, real] = t.v;
+    const fell = real > before ? `<b class="bad">rose by ${two(real - before)}</b> instead` : `${before - real < 0.005 ? "did not" : `fell by ${two(before - real)}`}: <b class="${t.kept ? "good" : "bad"}">${t.share > 1 ? "all of it" : `${Math.round(100 * t.share)} %`}</b> came true`;
+    const next = E.turns[E.turns.indexOf(t) + 1].who;
+    const so = t.kept
+      ? `That is more than a quarter, so the correction has helped. ${next === "policy" ? "π0.5 goes on." : "V is still too high, so the next one follows."}`
+      : next === "stop"
+        ? "That is less than a quarter, for the second time in a row: the corrections stop."
+        : "That is less than a quarter, so the correction has failed. If the next one fails too, the corrections stop.";
+    return `The hand is <b>${apart(t)}</b> from the predicted place. V should have fallen by ${two(before - expected)} and ${fell}. ${so}`;
   }
+  /** What goes into a network or a search, and what comes out: names of networks in bold. */
+  const flow = (...parts) => `<p class="flow">${parts.map((x) => `<span>${x}</span>`).join("")}</p>`;
   const CAMERA = { agentview: "camera across the table", wrist: "wrist camera", "both cameras": "both cameras" };
   const VIEW = { agentview: "across the table", wrist: "on the wrist", "both cameras": "across the table, on the wrist" };
   const curve = '<canvas class="curve" aria-label="The value over the steps, and the alarm\'s threshold"></canvas>';
@@ -344,23 +350,57 @@ async function start() {
       set("act", "Action", many(t.to - t.from, "step"), `${moves([["policy", "It goes", actionsOf(t)]])}${curve}<p class="small"><b>V</b> watches every step: the lower, the closer to success. Above the dotted line, a correction starts.</p>`);
     },
     correction(t) {
-      const k = E.fixes.indexOf(t);
-      $("who").textContent = "A small correction";
-      $("count").textContent = `${k + 1} of ${E.fixes.length}`;
-      $("line").textContent = "No reasoning here: two learned networks and a search.";
       const [is, allowed] = [E.value[t.from], E.threshold[t.from]];
       const digits = is - allowed < 0.01 ? 3 : 2;
-      set("see", "V", "how far from success?", `${curve}<p class="say">V, mean of three steps: <b>${minus(is.toFixed(digits))}</b>. Allowed by step ${t.from}: <b>${allowed.toFixed(digits)}</b>. The alarm rings.</p>`);
-      set("think", "Planner", "what could be changed?", '<p class="say">It takes π0.5’s next ten moves and tries 1,280 changes of them: five times 256, each time closer to the best 26.</p>');
-      set("try", "World model", "where would each change lead?", `<p class="say">It predicts ten steps ahead for each, and V picks the best. <b class="gold">The gold hand</b> is where it sees the real one after five steps.</p>${moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "The best change goes", actionsOf(t)]])}`);
-      set("act", "Action", "five steps of the best change: does it come true?", versus(t));
+      const [at, limit] = [minus(is.toFixed(digits)), allowed.toFixed(digits)];
+      const [before, expected, real] = t.v.map(two);
+      const [ahead, after] = [leads(t.imagined.hand, 0, AHEAD), leads(E.parts.first.hand, t.from, t.to)];
+      const best = move(actionsOf(t)).words;
+      $("who").textContent = "A small correction";
+      $("count").textContent = `${E.fixes.indexOf(t) + 1} of ${E.fixes.length}`;
+      $("line").textContent = "π0.5 seems to be going wrong, so its next move is changed a little. No language model here: two learned networks and a search.";
+      set(
+        "see",
+        "V",
+        "how far is the robot from success?",
+        `<p class="say">V is a network that has learned from 200 earlier episodes of π0.5. It looks at the two camera pictures and the arm’s pose, and answers with one number: <b>−1</b> is success, <b>0</b> is about 100 steps away from it, <b>1</b> is never.</p>
+        <div class="reads">${views(t.row)}${flow("<b>V</b>", at)}</div>${curve}
+        <p class="here">The dotted line is the highest V still allowed. It falls with time: the later it is, the closer the robot should be. At step ${t.from} V is <b>${at}</b>, the mean of the last three steps, and only <b>${limit}</b> is allowed. The alarm rings.</p>`,
+      );
+      set(
+        "think",
+        "Planner",
+        "what else could the robot do?",
+        `<p class="say">The planner takes the ten moves that π0.5 wants to make next and changes them at random: a little more to the left, a little less down. It makes 256 such versions and keeps the best 26. Then it makes 256 new ones close to those, and so on for five rounds: 1,280 versions in all. Step 3 shows how a version is rated.</p>
+        ${flow("π0.5’s ten moves", "256 versions", "the best 26", "again, five rounds", "the winner")}${moves([["policy", "π0.5 wants to go", t.proposed]])}
+        <p class="here">Only where the hand goes and how it is turned may change. When it opens or closes stays π0.5’s decision.</p>`,
+      );
+      set(
+        "try",
+        "World model",
+        "what would each version lead to?",
+        `<p class="say">The world model is a second network. From the same 200 episodes it has learned what follows from a move. For every version it predicts the next ten steps, while the robot stands still. V rates each predicted step, and the version with the lowest sum wins.</p>
+        ${flow("now, and ten moves", "<b>World model</b>", "the next ten steps", "<b>V</b>", "a score")}${moves([["policy", "π0.5 wants to go", t.proposed], ["correction", "The winner goes", actionsOf(t)]])}
+        <p class="here">The prediction for the winner: after five steps the hand ${ahead.startsWith("stays") ? ahead : `has gone <b>${ahead}</b>`}, to where the <b class="gold">gold hand</b> is, and V has fallen from ${before} to <b>${expected}</b>. That is the promise.</p>`,
+      );
+      set(
+        "act",
+        "Action",
+        "does it come true?",
+        `<p class="say">The robot makes the first five moves of the winner. Then what was predicted is compared with what happened.</p>
+        <table class="versus"><tr><th></th><th class="is-ahead">predicted</th><th class="is-real">real</th></tr>
+        <tr><td>the hand goes</td><td>${ahead}</td><td class="then">${after}</td></tr>
+        <tr><td>V goes from ${before} to</td><td>${expected}</td><td class="then">${real}</td></tr></table>
+        <p class="here then">${verdict(t)}</p>`,
+      );
+      t.found = [`${at}, and only ${limit} is allowed`, "1,280 versions of π0.5’s next moves", `the winner goes ${best.replace(/, hand.*/, "")}`];
     },
     stop(t) {
       $("who").textContent = "Stop";
       $("count").textContent = `step ${E.stop}`;
-      $("line").textContent = "Two broken promises in a row: small corrections are over. The agent gets the arm exactly as it stands.";
+      $("line").textContent = "Two corrections in a row have failed, so a small change is not enough here. The agent gets the arm exactly as it stands.";
       set("think", "What the corrections promised", "and what came true", promises());
-      set("act", "The rule", "", '<p class="rule">Every correction promises a drop of V. If it delivers less than a quarter of it, the promise is broken.</p>');
+      set("act", "The rule", "", '<p class="rule">Every correction promises that V will fall. If less than a quarter of that comes true, it has failed. After two failures in a row there are no more corrections.</p>');
     },
     agent(t) {
       const k = E.agent.indexOf(t);
@@ -456,6 +496,40 @@ async function start() {
     $("sentStep").textContent = `step ${Math.floor(n.step) + (t.who === "agent" ? E.stop : 0)}`;
   }
 
+  /** Of a correction's four steps only one is open; those before it say in a line what they found, those after it what they ask. */
+  function unfold(t, open) {
+    if (t.open === open && $("talk").dataset.open) return;
+    t.open = open;
+    $("talk").dataset.open = open;
+    BEATS.forEach((k, i) => {
+      const { root, note } = el[k];
+      root.classList.toggle("is-open", i === open);
+      root.firstElementChild.setAttribute("aria-expanded", i === open);
+      note.dataset.asks ??= note.textContent;
+      note.textContent = i < open ? t.found[i] : note.dataset.asks;
+      note.classList.toggle("is-found", i < open);
+    });
+  }
+  /** The steps of a correction can be opened by hand; the recording then waits there. */
+  function fold(on) {
+    delete $("talk").dataset.open;
+    for (const { root, note } of Object.values(el)) {
+      const head = root.firstElementChild;
+      root.classList.remove("is-open");
+      note.classList.remove("is-found");
+      delete note.dataset.asks;
+      for (const [name, value] of [["role", "button"], ["tabindex", "0"]]) on ? head.setAttribute(name, value) : head.removeAttribute(name);
+      if (!on) head.removeAttribute("aria-expanded");
+    }
+  }
+  function open(head) {
+    const k = BEATS.indexOf(head.parentElement.dataset.beat);
+    const spans = T().beats.map((b) => b[1]);
+    const upTo = (n) => spans.slice(0, n).reduce((sum, x) => sum + x, 0);
+    time = k === BEATS.length - 1 ? length(T()) : upTo(k) + 0.9 * spans[k];
+    toggle(false);
+    panel(now()); // on a phone the stage, which draws the rest, can be out of view
+  }
   let built = null;
   function panel(n) {
     const t = T();
@@ -465,6 +539,7 @@ async function start() {
       el.see.root.hidden = t.who === "stop";
       el.try.root.hidden = t.who !== "correction";
       PANEL[t.who](t);
+      fold(t.who === "correction");
       draw();
       document.querySelectorAll("[data-turn]").forEach((x) => {
         x.classList.toggle("is-on", +x.dataset.turn === index);
@@ -489,9 +564,12 @@ async function start() {
         tr.classList.toggle("is-in", n.call >= i - 1);
         tr.classList.toggle("is-back", n.call > i - 1 || (n.call === i - 1 && (t.calls[i - 1].steps ? n.step >= t.calls[i - 1].to : n.share > 0.45)));
       });
-    } else if (t.who === "correction") el.act.root.classList.toggle("is-told", n.beat === "rest");
+    } else if (t.who === "correction") {
+      el.act.root.classList.toggle("is-told", n.beat === "rest");
+      unfold(t, Math.min(order, BEATS.length - 1));
+    }
     const canvas = $("talk").querySelector(".curve");
-    if (canvas) value(canvas, t.who === "correction" ? t.from : n.step);
+    if (canvas?.clientWidth) value(canvas, t.who === "correction" ? t.from : n.step);
     $("end").classList.toggle("is-on", index === E.turns.length - 1 && n.beat === "rest");
     const cellNow = turnsEl.querySelector(".is-on");
     cellNow?.style.setProperty("--p", `${(100 * Math.min(1, time / length(t))).toFixed(1)}%`);
@@ -513,6 +591,12 @@ async function start() {
       ctx.globalAlpha = 1;
     };
     ctx.lineJoin = ctx.lineCap = "round";
+    ctx.font = `12.5px ${getComputedStyle(canvas).fontFamily}`;
+    ctx.fillStyle = ctx.strokeStyle = "rgba(255,255,255,0.13)";
+    ctx.fillRect(0, Y(0), w, 1);
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.fillText("0: about 100 steps from success", 2, Y(0) + 14);
+    ctx.fillText("highest allowed", 2, Y(E.threshold[0]) + 14);
     ctx.fillStyle = "rgba(236,186,85,0.22)";
     for (const c of E.fixes) if (step >= c.from) ctx.fillRect(X(c.from), 0, X(Math.min(c.to, step)) - X(c.from) + 1, h);
     path(E.threshold, E.stop, "#fff", 1.3, 0.4, [2, 5]);
@@ -549,6 +633,7 @@ async function start() {
   function go(i) {
     index = Math.max(0, Math.min(E.turns.length - 1, i));
     time = playing ? 0 : length(T());
+    panel(now());
   }
   $("prev").addEventListener("click", () => go(index - (playing && time > 1.2 ? 0 : 1)));
   $("next").addEventListener("click", () => go(index + 1));
@@ -572,7 +657,14 @@ async function start() {
 
   // a picture at its full size, or the text as the agent gets it
   const big = $("big");
+  $("talk").addEventListener("keydown", (e) => {
+    if (!["Enter", " "].includes(e.key) || !e.target.matches("h3[role=button]")) return;
+    e.preventDefault();
+    open(e.target);
+  });
   $("talk").addEventListener("click", (e) => {
+    const head = e.target.closest("h3[role=button]");
+    if (head) return open(head);
     const pic = e.target.closest("[data-picture]");
     if (!pic && !e.target.closest(".raw")) return;
     big.querySelector("img").hidden = !pic;

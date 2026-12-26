@@ -229,6 +229,7 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .talk .talk__line {
+  flex: none;
   min-height: 1.36em;
   margin: 5px 0 13px;
   font-size: 17px;
@@ -449,15 +450,106 @@
   font-weight: 600;
   color: var(--ink);
 }
-.say .gold {
+/* a correction's four steps: one is open, the others are a line each */
+[data-who="correction"] .beat {
+  flex: 0 0 auto;
+  padding: 11px 0;
+}
+[data-who="correction"] .beat h3 {
+  margin: 0;
+  cursor: pointer;
+}
+[data-who="correction"] .beat h3::after {
+  content: "";
+  align-self: center;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 auto;
+  border: solid var(--muted);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+[data-who="correction"] .beat h3:hover,
+[data-who="correction"] .beat h3:hover em {
+  color: var(--ink);
+}
+[data-who="correction"] .beat.is-open h3 {
+  margin-bottom: 9px;
+  color: var(--ink);
+}
+[data-who="correction"] .beat.is-open h3::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+[data-who="correction"] .beat:not(.is-open) .beat__in {
+  display: none;
+}
+[data-who="correction"] .beat__in {
+  gap: 11px;
+}
+.beat h3 .is-found {
   color: var(--gold);
 }
-[data-who="correction"] .curve {
-  height: 62px;
-  margin-bottom: 6px;
+.talk .here {
+  font-size: 16.5px;
+  line-height: 1.42;
+  color: var(--ink);
+  text-wrap: pretty;
 }
-[data-who="correction"] .say + .wish {
-  margin-top: 6px;
+.here b {
+  font-weight: 620;
+}
+.here .gold {
+  color: var(--gold);
+}
+.reads {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.reads .flow span:last-child {
+  font-size: 21px;
+  font-weight: 620;
+}
+/* what goes into a network or a search, and what comes out of it */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 26px;
+  font-size: 14.5px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.flow span {
+  position: relative;
+  white-space: nowrap;
+}
+.flow span:not(:last-child)::after,
+.reads .flow::before {
+  content: "→";
+  position: absolute;
+  right: -20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.reads .flow::before {
+  right: auto;
+  left: -20px;
+}
+.reads .flow {
+  position: relative;
+  margin-left: 14px;
+}
+.flow b {
+  padding: 3px 9px 4px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.11);
+  font-weight: 620;
 }
 .talk .thought {
   margin: 0;
@@ -723,17 +815,14 @@
   color: var(--sky);
 }
 .versus td {
-  width: 38%;
-  height: 27px;
+  width: 35%;
+  height: 29px;
   padding: 0 10px 0 0;
   color: var(--ink);
 }
 .versus td:first-child {
-  width: 24%;
+  width: 30%;
   color: var(--muted);
-}
-.versus + .say {
-  margin-top: 5px;
 }
 .then {
   transition: opacity 0.4s;
@@ -1218,17 +1307,13 @@
 /* a low window: the same three beats, a little closer together */
 @media (max-height: 980px) and (min-width: 1181px) {
   [data-who="correction"] .curve {
-    height: 48px;
+    height: 76px;
   }
-  .versus td {
-    height: 22px;
+  [data-who="correction"] .beat {
+    padding: 9px 0;
   }
-  .moves {
-    gap: 4px 12px;
-    margin-top: 6px;
-  }
-  .moves i {
-    height: 6px;
+  [data-who="correction"] .beat__in {
+    gap: 9px;
   }
   .beat {
     padding: 10px 0 11px;
