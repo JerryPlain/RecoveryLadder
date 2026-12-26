@@ -158,8 +158,8 @@ Per task, with intervals and times: [`results/tables.md`](results/tables.md).
 - **On swapped t3 the policy needs no help**: it succeeds in 20 of 20, in 14 with corrections, and in 18 with corrections that stop.
 - **Counting does almost as well.** Simply giving up after the eighth correction tells failures from successes about as reliably as the rule. The
   rule knows some 16 steps earlier.
-- **This repository has not been run end to end yet.** The numbers come from the research code that it was distilled from. A run on a GPU, to be
-  compared with those recordings bit for bit, is still to come.
+- **The numbers come from the research code** that this repository was distilled from. The policy, the corrections and the stop rule have
+  been run from here on ten askew t9 episodes: all 1,571 steps and 17 corrections equal the recordings bit for bit. The agent is still to be run.
 - **Validation, simulation, four tasks.** "Two in a row" was chosen on earlier runs of the same validation episodes; stopping after one shortfall does
   equally well on average (66.5 %). Only the first rung without the rule has been run on test episodes, for t0: 58.7 % to 92.0 %. That split was used
   twice; an earlier value network gave 90.0 %.
