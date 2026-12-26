@@ -121,7 +121,7 @@ def with_agent(chosen, args, run):
         listener = daemon.listen(str(address))
         listener.settimeout(10)
         command = [str(fast_rua / ".venv-agent/bin/python"), "-m", "rua_harness.benches.run", "--bench", "libero", "--profile", "libero",
-                   "--task", f"libero_goal_swap_t{episode['task_id']}", "--seed", str(episode["index"]), "--python", "served",
+                   "--task", f"{Path(episode['scene']).parent.name}_t{episode['task_id']}", "--seed", str(episode["index"]), "--python", "served",
                    "--sim-socket", str(address), "--out", str(out)]
         with open(out / "agent.log", "w") as log:
             process = subprocess.Popen(command + [x for k, v in settings.items() for x in ("--set", f"{k}={v}")], cwd=out, stdout=log,
