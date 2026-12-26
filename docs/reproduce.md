@@ -71,7 +71,9 @@ These read the ledgers in [`results/`](../results), so they need none of the abo
 ```bash
 python scripts/report/moments.py t9_s18 --first <run> --ending policy=<run> restart=<run> agent=<run> correct=<run>     # one episode, collected
 python scripts/report/moments.py t9_val260 --at 64 --first <run> --ending policy=<run> correct=<run>                   # the video's first act
-python scripts/report/moments.py t0_val241 --at 54 --first <run> --ending policy=<run> correct=<run>                   # the page's first row
+python scripts/report/moments.py t0_val241 --at 54 --first <run> --ending policy=<run> correct=<run>                   # the page's comparison, too:
+python scripts/report/moments.py t5_val058 --at 60 --first <run> --ending policy=<run> correct=<run>                   # failures that one correction
+python scripts/report/moments.py t3_val181 --at 16 --first <run> --ending policy=<run> correct=<run>                   # rescues
 for k in $(seq 0 23); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_moment.py --out frames --part $k 24 & done; wait
 "$MODELS_PYTHON" scripts/report/hero.py --frames frames                 # docs/assets/hero.mp4: side by side, explained
 for k in $(seq 0 39); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/clip.py --out clip --part $k 40 & done; wait
@@ -86,7 +88,7 @@ MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/export_demo.py t0_s17 t9_s18 t5
 python -m http.server -d docs                                           # the page, at localhost:8000
 ```
 
-The five episodes are in [`results/moments`](../results/moments), so all but the first three lines work without any run.
+The seven episodes are in [`results/moments`](../results/moments), so all but the first five lines work without any run.
 
 ## 5 · Train the first rung
 

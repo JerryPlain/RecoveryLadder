@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="demo/showcase.css?v=1" />
-    <link rel="stylesheet" href="demo/demo.css?v=8" />
+    <link rel="stylesheet" href="demo/demo.css?v=9" />
     <script type="importmap">
       {
         "imports": {
@@ -63,10 +63,18 @@
           <div class="compare__head">
             <div>
               <h2>Same moment, different help</h2>
-              <p class="part__line">&ldquo;Open the middle drawer.&rdquo; The trained policy, π0.5, fails twice, for two different reasons.</p>
+              <div class="compare__task">
+                <div class="seg" role="group" aria-label="Task">
+                  <button type="button" data-task="t0" class="is-on">Drawer</button><button type="button" data-task="t9">Bottle</button><button type="button" data-task="t5">Plate</button><button type="button" data-task="t3">Bowl</button>
+                </div>
+                <p id="compareTask">&ldquo;Open the middle drawer.&rdquo; <span>π0.5 fails twice, for two different reasons.</span></p>
+              </div>
             </div>
             <p class="key"><span><i></i>help differs from here</span><span><i style="--c: var(--gold)"></i>a small correction</span><span><i style="--c: var(--ours)"></i>the agent</span></p>
-            <button type="button" class="btn btn--round" id="comparePlay" aria-label="Pause"></button>
+            <div class="compare__keys">
+              <div class="speeds" id="compareSpeeds" role="group" aria-label="Speed"><button type="button" data-speed="0" aria-pressed="false">½×</button><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button><button type="button" data-speed="3" aria-pressed="false">4×</button></div>
+              <button type="button" class="btn btn--round" id="comparePlay" aria-label="Pause"></button>
+            </div>
           </div>
 
           <div class="row" data-row="0">
@@ -81,7 +89,7 @@
                 <figcaption>
                   <div class="strip"></div>
                   <p class="way__say"></p>
-                  <p class="rate"><b>0</b> of 550 such failures rescued<i style="--v: 0"></i></p>
+                  <p class="rate"><b>0</b> of 127 such failures rescued<i style="--v: 0"></i></p>
                 </figcaption>
               </figure>
               <figure class="way way--correct" data-way="correct">
@@ -89,7 +97,7 @@
                 <figcaption>
                   <div class="strip"></div>
                   <p class="way__say"></p>
-                  <p class="rate"><b>263</b> of 550 such failures rescued<i style="--v: 47.8"></i></p>
+                  <p class="rate"><b>93</b> of 127 such failures rescued<i style="--v: 73.2"></i></p>
                 </figcaption>
               </figure>
               <figure class="way way--agent way--idle" data-way="agent">
@@ -115,7 +123,7 @@
                 <figcaption>
                   <div class="strip"></div>
                   <p class="way__say"></p>
-                  <p class="rate"><b>0</b> of 60 such failures rescued<i style="--v: 0"></i></p>
+                  <p class="rate"><b>0</b> of 20 such failures rescued<i style="--v: 0"></i></p>
                 </figcaption>
               </figure>
               <figure class="way way--correct" data-way="correct">
@@ -123,7 +131,7 @@
                 <figcaption>
                   <div class="strip"></div>
                   <p class="way__say"></p>
-                  <p class="rate"><b>0</b> of 60 such failures rescued<i style="--v: 0"></i></p>
+                  <p class="rate"><b>0</b> of 20 such failures rescued<i style="--v: 0"></i></p>
                 </figcaption>
               </figure>
               <figure class="way way--agent" data-way="agent">
@@ -131,15 +139,15 @@
                 <figcaption>
                   <div class="strip"></div>
                   <p class="way__say"></p>
-                  <p class="rate"><b>40</b> of 60 such failures rescued<i style="--v: 66.7"></i></p>
+                  <p class="rate"><b>17</b> of 20 such failures rescued<i style="--v: 85"></i></p>
                 </figcaption>
               </figure>
             </div>
           </div>
           <p class="fine">
-            Drag a view to turn them all. The two episodes were chosen because they show the difference well; the counts below the pictures are over all validation failures of π0.5:
-            550 on four tasks where the arm starts in a twisted pose, 60 on three tasks where two things have traded places. A rescue counts when the simulator first reports success;
-            <a href="https://github.com/JerryPlain/RecoveryLadder#what-it-does-not-show">18 of the agent&rsquo;s 40 still hold after the hand lets go</a>.
+            Click a view to pause, drag it to turn them all, drag a bar to any moment. The episodes were chosen because they show the difference well; the counts below the pictures are over all
+            validation failures of π0.5 in that task. Over all tasks: 263 of 550 rescued by small corrections where the arm starts in a twisted pose, 40 of 60 by the agent where two things have traded places.
+            A rescue counts when the simulator first reports success; <a href="https://github.com/JerryPlain/RecoveryLadder#what-it-does-not-show">18 of the agent&rsquo;s 40 still hold after the hand lets go</a>.
           </p>
         </section>
 
@@ -305,7 +313,7 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/compare.js?v=1"></script>
+    <script type="module" src="demo/compare.js?v=2"></script>
     <script type="module" src="demo/app.js?v=8"></script>
   </body>
 </html>

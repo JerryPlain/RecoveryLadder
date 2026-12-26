@@ -1,0 +1,17 @@
+{
+ "episode": "t5_val058",
+ "stop": 60,
+ "endings": {
+  "policy": {
+   "success": false,
+   "steps": 240
+  },
+  "correct": {
+   "success": true,
+   "steps": 130,
+   "corrections": [
+    60
+   ]
+  }
+ }
+}

@@ -11,7 +11,7 @@ One row per episode, and everything the README reports is computed from these fi
 | `askew_test_t0.csv` | 300: task 0, test | `policy` and `correct` only |
 | `swapped_dev.csv` | 80: tasks 0, 3, 5, 9 of the swapped setting, seeds 0 to 19 | as `askew_val.csv` |
 | `after_the_stop.csv` | 320: stopped failures, once per helper | `to` (who took over), `success`, `stop` (the step), `steps` and `turns` taken after it, `seconds`; `holds` (rescues of the agent): does it still count after the hand has let go? |
-| `moments/` | 5 of them, step by step | the simulator's states, values and corrections up to the step where the endings part and in each of them, the actions sent to the arm, and the exchange between the agent and its environment, turn by turn: what the video and the demo page replay; `<episode>_pictures/` is what the agent saw, `<episode>_imagined.npz` where the world model saw the hand go in each correction |
+| `moments/` | 7 of them, step by step | the simulator's states, values and corrections up to the step where the endings part and in each of them, the actions sent to the arm, and the exchange between the agent and its environment, turn by turn: what the video and the demo page replay; `<episode>_pictures/` is what the agent saw, `<episode>_imagined.npz` where the world model saw the hand go in each correction |
 
 **How to read `holds`.** LIBERO ends an episode as soon as its rule is met. `scripts/let_go.py` plays each rescue again to that step, opens the
 hand for 15 steps, raises it for 25, waits for 20, and asks the rule again. The bottle (t9) falls if it was still being held. The drawer (t0) counts as

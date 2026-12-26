@@ -34,7 +34,9 @@ CAPTIONS = REPO / "scripts" / "report" / "captions.json"
 METRES = 4.0                                              # int16 positions span -4 to 4 m, 0.12 mm apart
 PARTS = ("first", "agent")
 HAND = ("gripper0_right_gripper", "gripper0_leftfinger", "gripper0_rightfinger")
-ROWS = {"t0_val241": ("policy", "correct"), "t0_s17": ("policy", "correct", "agent")}         # the comparison: the same task, two failures
+# the comparison, task by task: a failure that one correction rescues, and one after two things have traded places, with the agent's turn in which it
+# measured what it then took. The bowl (t3) has no second: there the policy still succeeds by itself.
+COMPARED = {"t0": {"t0_val241": None, "t0_s17": 2}, "t9": {"t9_val260": None, "t9_s18": 4}, "t5": {"t5_val058": None, "t5_s18": 2}, "t3": {"t3_val181": None}}
 VISUAL, MESH, BOX, CYLINDER = 1, 7, 6, 5                  # robosuite's group of visual geometry, and MuJoCo's types
 
 
@@ -239,21 +241,36 @@ def room(scene, bodies):
             "base": scene.data.xpos[body(scene, "robot0_base")].round(4).tolist()}
 
 
+def measured(about, number):
+    """The box that the agent measured in this turn, and the step at which it did."""
+    turn = about["turns"][number - 1]
+    step = about["stop"] + turn["from"]
+    for call in turn["calls"]:
+        if "box" in call:
+            return {"box": call["box"], "from": step}
+        step += call["steps"]
+
+
 def compare(bodies):
-    """The two episodes that are played on in several ways."""
-    blob, rows = Blob(), []
-    for episode, ways in ROWS.items():
-        data, about = storyboard.moment(episode)
-        scene = Scene(episode)
-        row = {"episode": episode, "task": scene.env.language_instruction, "part": about["stop"], "first": replay(scene, data["first"], bodies, blob),
-               "ways": {way: {**replay(scene, data[way], bodies, blob), **about["endings"][way]} for way in ways}, **room(scene, bodies)}
-        row["ways"]["correct"]["corrections"] = sorted({int(c[0]) for c in data["corrections"]} | set(row["ways"]["correct"]["corrections"]))
-        if "agent" in ways:                                               # where it first measured what it was looking for
-            row["ways"]["agent"]["seen"] = next(call["box"] for turn in about["turns"] for call in turn["calls"] if "box" in call)
-        rows.append(row)
-        print(episode, "parts at step", row["part"], {way: (w["success"], w["n"]) for way, w in row["ways"].items()})
-    blob.save(OUT / "compare.bin.gz")
-    (OUT / "compare.json").write_text(json.dumps(rows, separators=(",", ":")))
+    """The failures that are played on in several ways, one file of motion for each task."""
+    tasks = []
+    for task, episodes in COMPARED.items():
+        blob, rows = Blob(), []
+        for episode, turn in episodes.items():
+            data, about = storyboard.moment(episode)
+            scene = Scene(episode)
+            row = {"episode": episode, "part": about["stop"], "first": replay(scene, data["first"], bodies, blob), "ways": {}, **room(scene, bodies)}
+            for way in ("policy", "correct", "agent"):
+                if way in about["endings"]:
+                    row["ways"][way] = {**replay(scene, data[way], bodies, blob), **about["endings"][way]}
+            row["ways"]["correct"]["corrections"] = sorted({int(c[0]) for c in data["corrections"]} | set(row["ways"]["correct"]["corrections"]))
+            if turn:
+                row["ways"]["agent"]["seen"] = measured(about, turn)
+            rows.append(row)
+            print(episode, "parts at step", row["part"], {way: (w["success"], w["n"]) for way, w in row["ways"].items()})
+        blob.save(OUT / f"compare_{task}.bin.gz")
+        tasks.append({"task": task, "rows": rows})
+    (OUT / "compare.json").write_text(json.dumps(tasks, separators=(",", ":")))
 
 
 def main():

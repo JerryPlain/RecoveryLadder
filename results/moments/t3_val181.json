@@ -1,0 +1,17 @@
+{
+ "episode": "t3_val181",
+ "stop": 16,
+ "endings": {
+  "policy": {
+   "success": false,
+   "steps": 284
+  },
+  "correct": {
+   "success": true,
+   "steps": 185,
+   "corrections": [
+    16
+   ]
+  }
+ }
+}

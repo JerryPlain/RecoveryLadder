@@ -1,36 +1,14 @@
-// The comparison: two failing episodes, each played on from one step in different ways, side by side and in step.
-// Recorded; demo/data/compare.* is written by scripts/report/export_demo.py.
+// The comparison: for one task two failing episodes, each played on from one step in different ways, side by side and in step.
+// Recorded; demo/data/compare* is written by scripts/report/export_demo.py, the words are in stories.js.
 import * as THREE from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { DATA, furnish, json, solids } from "./room.js";
 import { bytes, createStage, reduced } from "./stage.js";
+import { STORIES } from "./stories.js";
 
 const COLOUR = { policy: "#f08394", correct: "#ecba55", agent: "#6fabec", shared: "#dfe7f0" };
-// how the clock of a row runs: to this step, in so many seconds. It waits where the ways part, and hurries once nothing new happens.
-const CLOCK = [
-  [[54, 1.9], [54, 1.5], [104, 3.8], [140, 2], [300, 1.2], [300, 1.8]],
-  [[87, 2.4], [87, 2.4], [324, 10.5], [600, 1.6], [600, 5]],
-];
-const VIEW = [
-  { position: [0.5, 0.72, 1.46], target: [-0.03, -0.11, 1.03] },
-  { position: [0.44, 0.93, 1.62], target: [-0.13, -0.15, 1.03] },
-];
-// what happens, from which step on
-const SAY = [
-  {
-    policy: [[0, "π0.5 reaches for the drawer."], [54, "The hand sinks a little too low."], [100, "It takes the bottom handle."], [112, "It opens the wrong drawer."]],
-    correct: [[0, "π0.5 reaches for the drawer."], [54, "Five steps are changed, by 2 cm."], [59, "Then π0.5 goes on by itself."], [74, "It opens the middle drawer."], [98, "Done, after one correction."]],
-    agent: [[0, "Nothing is left to rescue."]],
-  },
-  {
-    policy: [[0, "π0.5 reaches for the drawer."], [72, "Small corrections begin."], [87, "It waits where the drawer used to be."], [599, "600 steps, and still there."]],
-    correct: [[0, "π0.5 reaches for the drawer."], [72, "Small corrections begin."], [87, (n) => `${n} corrections. The hand stays close to the old place.`], [299, "25 corrections, and still at the old place."]],
-    agent: [[0, "π0.5 reaches for the drawer."], [72, "Small corrections begin."], [87, "It looks, and measures where the handle is now."], [130, "It goes there."], [196, "It pulls. The handle slips out."], [221, "It looks again, and comes in flatter."], [265, "This time the handle holds."], [324, "Done. It looked, tried, and tried again."]],
-  },
-];
-
 const root = document.getElementById("compare");
 try {
   await start();
@@ -40,13 +18,13 @@ try {
 }
 
 async function start() {
-  const [solid, data, motion] = await Promise.all([solids(), json("compare.json"), bytes(DATA + "compare.bin.gz")]);
+  const [solid, tasks] = await Promise.all([solids(), json("compare.json")]);
 
   // one hidden stage draws every view, one after the other; each view keeps its own picture
   const host = document.createElement("div");
   host.className = "compare__stage";
   root.querySelector(".way__view").append(host);
-  const stage = createStage(host, { ...VIEW[0], fov: 30, shadow: 1.2, light: [0.7, 1.4, 2.4], aspect: 1.5 });
+  const stage = createStage(host, { ...STORIES.t0.rows[0].view, fov: 30, shadow: 1.2, light: [0.7, 1.4, 2.4], aspect: 1.5 });
   const { scene, camera, renderer } = stage;
   stage.floor({ square: 0.3, radius: 4.2 });
   const room = furnish(scene, solid);
@@ -68,25 +46,34 @@ async function start() {
     return segments(points, material);
   }
 
-  // ---------------------------------------------------------------- the rows and their ways
-  const recording = (r) => ({ n: r.n, poses: new Int16Array(motion, r.poses, r.n * room.moving * 7), hand: new Float32Array(motion, r.hand, r.n * 3) });
-  const rows = data.map((row, k) => {
-    const el = root.querySelector(`[data-row="${k}"]`);
-    const first = recording(row.first);
-    const shared = path(first.hand, ink(COLOUR.shared, 2, { opacity: 0.5 }));
-    const total = CLOCK[k].at(-1)[0];
-    const ways = [...el.querySelectorAll(".way")].map((box) => {
-      const name = box.dataset.way;
-      const found = row.ways[name];
-      const way = { name, el: box, canvas: box.querySelector("canvas"), say: box.querySelector(".way__say"), strip: box.querySelector(".strip"), end: row.part, fixes: [] };
-      if (found) Object.assign(way, recording(found), { success: found.success, end: row.part + found.steps, seen: found.seen });
-      if (found) way.trail = path(way.hand, ink(COLOUR[name], 3.4));
-      way.fixes = row.ways.correct.corrections.filter((s) => s < row.part || name === "correct");
-      strip(way, row.part, total);
-      return way;
+  // ---------------------------------------------------------------- the rows and their ways, for one task at a time
+  const boxes = [...root.querySelectorAll(".row")].map((el) => ({ el, ways: [...el.querySelectorAll(".way")] }));
+  /** Everything of one task, its lines and shadows hidden until it is drawn. */
+  async function build(name) {
+    const motion = await bytes(`${DATA}compare_${name}.bin.gz`);
+    const recording = (r) => ({ n: r.n, poses: new Int16Array(motion, r.poses, r.n * room.moving * 7), hand: new Float32Array(motion, r.hand, r.n * 3) });
+    const data = tasks.find((t) => t.task === name).rows;
+    const rows = data.map((row, k) => {
+      const story = STORIES[name].rows[k];
+      const first = recording(row.first);
+      const shared = path(first.hand, ink(COLOUR.shared, 2, { opacity: 0.5 }));
+      const total = story.clock.at(-1)[0];
+      const ways = boxes[k].ways.map((box) => {
+        const { way: kind } = box.dataset;
+        const found = row.ways[kind];
+        const way = { name: kind, el: box, canvas: box.querySelector("canvas"), say: box.querySelector(".way__say"), strip: box.querySelector(".strip"), end: row.part, fixes: [] };
+        if (found) Object.assign(way, recording(found), { success: found.success, end: row.part + found.steps });
+        if (found) way.trail = path(way.hand, ink(COLOUR[kind], 3.4));
+        way.fixes = row.ways.correct.corrections.filter((s) => s < row.part || kind === "correct");
+        return way;
+      });
+      return { ...row, measured: row.ways.agent?.seen, story, el: boxes[k].el, first, shared, ways, total, moved: [], seconds: story.clock.reduce((sum, c) => sum + c[1], 0) };
     });
-    return { ...row, el, first, shared, ways, total, seconds: CLOCK[k].reduce((sum, c) => sum + c[1], 0) };
-  });
+    const { moved, seen } = STORIES[name].rows[1];
+    if (rows[1]) rows[1].moved = moved.map((m) => leave(m, rows));
+    if (rows[1]) rows[1].seen = outline(rows[1], seen);
+    return { name, rows, times: rows.map((r) => (reduced ? r.seconds : 0)) };
+  }
 
   /** The whole episode as a bar: who had the arm at which step, and how it ended. */
   function strip(way, part, total) {
@@ -97,34 +84,52 @@ async function start() {
     way.now = way.strip.querySelector(".strip__now");
   }
 
-  // the cabinet's shadow where it stood in the usual scene, and what the agent measured
-  const ghost = new THREE.Group();
+  // the shadow of a thing where it stands in the usual scene, that of the first row
   const veil = new THREE.MeshBasicMaterial({ color: 0xa9cbf2, transparent: true, opacity: 0.12, depthWrite: false });
-  room.still(rows[0].still);
-  room.pose(rows[0].first.poses, 0);
-  room.bodies.forEach((body, i) => {
-    if (!room.names[i].startsWith("wooden_cabinet")) return;
-    const copy = body.clone();
-    copy.traverse((m) => m.isMesh && ((m.material = veil), (m.castShadow = m.receiveShadow = false)));
-    ghost.add(copy);
-  });
-  scene.add(ghost);
-  ghost.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(ghost);
-  const box = (centre, size, turn, material) => {
+  const dashes = ink("#a9cbf2", 1.6, { dashed: true, dashSize: 0.014, gapSize: 0.012, opacity: 0.9 });
+  function leave({ body, was, is }, rows) {
+    const parts = room.bodies.filter((_, i) => room.names[i].startsWith(body));
+    const top = () => {
+      const bounds = parts.reduce((all, p) => all.expandByObject(p), new THREE.Box3());
+      return bounds.getCenter(new THREE.Vector3()).setZ(bounds.max.z);
+    };
+    room.still(rows[1].still);
+    room.pose(rows[1].first.poses, 0);
+    scene.updateMatrixWorld(true);
+    const now = top();
+    room.still(rows[0].still);
+    room.pose(rows[0].first.poses, 0);
+    scene.updateMatrixWorld(true);
+    const shadow = new THREE.Group();
+    for (const part of parts) {
+      const copy = part.clone();
+      copy.traverse((m) => m.isMesh && ((m.material = veil), (m.castShadow = m.receiveShadow = false)));
+      shadow.add(copy);
+    }
+    shadow.visible = false;
+    scene.add(shadow);
+    shadow.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(shadow);
+    const edge = cuboid(bounds.getCenter(new THREE.Vector3()), bounds.getSize(new THREE.Vector3()), 0, dashes);
+    const large = bounds.max.z - bounds.min.z > 0.2 && bounds.max.x - bounds.min.x > 0.15; // of a cabinet the label stands at its foot
+    const old = large ? new THREE.Vector3(bounds.max.x, bounds.max.y + 0.03, bounds.min.z) : top();
+    return { was, is, shadow, edge, old, now, large, there: () => top().distanceTo(now) < 0.02 };
+  }
+  function cuboid(centre, size, turn, material) {
     const [c, s] = [Math.cos(turn), Math.sin(turn)];
     const at = (i, j, k) => new THREE.Vector3(centre.x + (i * size.x * c - j * size.y * s) / 2, centre.y + (i * size.x * s + j * size.y * c) / 2, centre.z + (k * size.z) / 2);
     const out = [];
     for (const u of [-1, 1]) for (const v of [-1, 1]) out.push(at(-1, u, v), at(1, u, v), at(u, -1, v), at(u, 1, v), at(u, v, -1), at(u, v, 1));
     return segments(out, material);
-  };
-  const outline = box(bounds.getCenter(new THREE.Vector3()), bounds.getSize(new THREE.Vector3()), 0, ink("#a9cbf2", 1.6, { dashed: true, dashSize: 0.014, gapSize: 0.012, opacity: 0.9 }));
-  const oldPlace = new THREE.Vector3(bounds.max.x, bounds.max.y + 0.03, bounds.min.z);
-  const newPlace = bounds.getCenter(new THREE.Vector3()).setZ(bounds.max.z);
-  newPlace.x += rows[1].still[4][0] - rows[0].still[4][0];
-  const [bx, by, bz, l, w, h, turn] = rows[1].ways.at(-1).seen;
-  const handle = new THREE.Vector3(...rows[1].base).add(new THREE.Vector3(bx, by, bz));
-  const seen = box(handle, new THREE.Vector3(l + 0.02, w + 0.02, h + 0.02), (turn * Math.PI) / 180, ink("#ffd27a", 2.4));
+  }
+  /** What the agent measured before it took hold: a box around it. */
+  const gold = ink("#ffd27a", 2.4);
+  function outline(row, { until, says }) {
+    const { box, from } = row.measured;
+    const [x, y, z, l, w, h, turn] = box;
+    const at = new THREE.Vector3(...row.base).add(new THREE.Vector3(x, y, z));
+    return { at, from, until, says, box: cuboid(at, new THREE.Vector3(l + 0.02, w + 0.02, h + 0.02), (turn * Math.PI) / 180, gold) };
+  }
 
   // ---------------------------------------------------------------- one view
   let yaw = 0;
@@ -132,16 +137,18 @@ async function start() {
   THREE.DefaultLoadingManager.onLoad = () => (fresh += 1);
   new ResizeObserver(() => (fresh += 1)).observe(host);
 
-  function aim(k) {
-    const target = new THREE.Vector3(...VIEW[k].target);
-    const away = new THREE.Vector3(...VIEW[k].position).sub(target).applyAxisAngle(camera.up, yaw);
+  function aim({ position, target: at }) {
+    const target = new THREE.Vector3(...at);
+    const away = new THREE.Vector3(...position).sub(target).applyAxisAngle(camera.up, yaw);
     camera.position.copy(target).add(away);
     camera.lookAt(target);
     camera.updateMatrixWorld();
   }
 
+  /** The lines, shadows and boxes of a row, one of which every picture needs in its own way. */
+  const drawn = (row) => [row.shared, ...row.ways.map((w) => w.trail), ...row.moved.flatMap((m) => [m.shadow, m.edge]), row.seen?.box].filter(Boolean);
   function draw(k, way, clock) {
-    const row = rows[k];
+    const row = now.rows[k];
     const step = Math.min(clock, way.end);
     const stamp = `${step.toFixed(2)}|${fresh}`;
     if (way.stamp === stamp || !host.clientWidth) return;
@@ -149,23 +156,24 @@ async function start() {
     room.still(row.still);
     const parted = step >= row.part && way.n;
     room.pose(parted ? way.poses : row.first.poses, parted ? step - row.part : step);
-    ghost.visible = outline.visible = k === 1;
-    seen.visible = k === 1 && way.name === "agent" && step >= row.part && step < 285;
-    for (const r of rows) for (const line of [r.shared, ...r.ways.map((x) => x.trail)]) if (line) line.visible = false;
+    for (const r of now.rows) for (const x of drawn(r)) x.visible = false;
+    for (const m of row.moved) m.shadow.visible = m.edge.visible = true;
+    const boxed = row.seen && way.name === "agent" && step >= row.seen.from && step < row.seen.until;
+    if (boxed) row.seen.box.visible = true;
     row.shared.visible = true;
     row.shared.geometry.instanceCount = Math.max(0, Math.floor(Math.min(step, row.part)));
     if (parted) {
       way.trail.visible = true;
       way.trail.geometry.instanceCount = Math.max(0, Math.floor(step - row.part));
-      if (k === 0 && way.name === "correct") {
-        const { trail } = row.ways[0]; // and where the hand would have gone, until it had the wrong handle
+      if (row.story.astray && way.name === "correct") {
+        const { trail } = row.ways[0]; // and where the hand would have gone
         trail.visible = true;
-        trail.geometry.instanceCount = Math.min(46, Math.floor(step - row.part));
+        trail.geometry.instanceCount = Math.min(row.story.astray, Math.floor(step - row.part));
       }
     }
     const { clientWidth: wide, clientHeight: high } = host;
     for (const m of inks) m.resolution.set(wide, high);
-    aim(k);
+    aim(row.story.view);
     renderer.render(scene, camera);
 
     const { canvas } = way;
@@ -176,11 +184,11 @@ async function start() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(source, 0, 0);
     ctx.scale(canvas.width / wide, canvas.height / high);
-    if (k === 1) {
-      label(ctx, oldPlace, "the drawers used to be here", "#bcd6f5", wide, high, -18);
-      if (seen.visible) label(ctx, handle, "measured: the handle is here", "#ffd27a", wide, high, 18);
-      else label(ctx, newPlace, "now they are here", "#fff", wide, high, 10);
+    for (const m of row.moved) {
+      label(ctx, m.old, m.was, "#bcd6f5", wide, high, m.large ? -18 : 8);
+      if (m.is && !boxed && m.there()) label(ctx, m.now, m.is, "#fff", wide, high, 10);
     }
+    if (boxed) label(ctx, row.seen.at, row.seen.says, "#ffd27a", wide, high, 18);
   }
   const spot = new THREE.Vector3();
   function label(ctx, at, text, colour, wide, high, up = 8) {
@@ -200,7 +208,7 @@ async function start() {
 
   function tell(k, way, clock) {
     const step = Math.min(clock, way.end);
-    const lines = SAY[k][way.name];
+    const lines = way.n ? now.rows[k].story.say[way.name] : [[0, "Nothing is left to rescue."]];
     const line = lines.findLast(([from]) => step >= from)[1];
     const made = way.fixes.filter((s) => step >= s).length;
     const text = typeof line === "string" ? line : line(made);
@@ -208,23 +216,58 @@ async function start() {
     const over = clock >= way.end && way.n;
     way.el.classList.toggle("is-good", !!over && way.success);
     way.el.classList.toggle("is-bad", !!over && !way.success);
-    if (way.now) way.now.style.left = `${(100 * step) / rows[k].total}%`;
+    if (way.now) way.now.style.left = `${(100 * step) / now.rows[k].total}%`;
   }
 
-  // ---------------------------------------------------------------- playing: one row after the other
-  const times = rows.map((r) => (reduced ? r.seconds : 0));
+  // ---------------------------------------------------------------- the task: what is said about it, and how often each help worked
+  const built = {};
+  let now = null; // the task shown: its rows, and where the clock of each stands
   let active = 0;
-  function stepAt(k, time) {
+  async function choose(name) {
+    root.querySelectorAll("[data-task]").forEach((b) => b.classList.toggle("is-on", b.dataset.task === name));
+    const next = await (built[name] ??= build(name));
+    if (!root.querySelector(`[data-task="${name}"].is-on`)) return; // another one was asked for meanwhile
+    for (const r of now?.rows ?? []) for (const x of drawn(r)) x.visible = false;
+    now = next;
+    active = 0;
+    if (!reduced) now.times.fill(0);
+    const { asked, line, rows } = STORIES[name];
+    document.getElementById("compareTask").innerHTML = `&ldquo;${asked}&rdquo; <span>π0.5 ${line}</span>`;
+    rows.forEach(({ title, about, rescued }, k) => {
+      const { el, ways } = boxes[k];
+      if (title) el.querySelector("h3").textContent = title;
+      el.querySelector(".row__head p").innerHTML = about;
+      el.classList.toggle("row--none", !rescued);
+      for (const box of ways) {
+        const counts = rescued?.[box.dataset.way];
+        if (counts) box.querySelector(".rate").innerHTML = `<b>${counts[0]}</b> of ${counts[1]} such failures rescued<i style="--v: ${(100 * counts[0]) / counts[1]}"></i>`;
+      }
+    });
+    for (const r of now.rows)
+      for (const way of r.ways) {
+        strip(way, r.part, r.total);
+        way.stamp = null;
+      }
+  }
+  root.querySelectorAll("[data-task]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      await choose(b.dataset.task);
+      toggle(true);
+    }),
+  );
+
+  // ---------------------------------------------------------------- playing: one row after the other
+  function stepAt({ story }, time) {
     let [from, left] = [0, time];
-    for (const [to, seconds] of CLOCK[k]) {
+    for (const [to, seconds] of story.clock) {
       if (left < seconds) return from + ((to - from) * left) / seconds;
       [from, left] = [to, left - seconds];
     }
     return from;
   }
-  function timeAt(k, step) {
+  function timeAt({ story }, step) {
     let [from, time] = [0, 0];
-    for (const [to, seconds] of CLOCK[k]) {
+    for (const [to, seconds] of story.clock) {
       if (step <= to && to > from) return time + (seconds * (step - from)) / (to - from);
       [from, time] = [to, time + seconds];
     }
@@ -242,64 +285,94 @@ async function start() {
   button.addEventListener("click", () => toggle(!playing));
   toggle(playing);
 
-  rows.forEach((row, k) => {
-    for (const way of row.ways) {
-      way.strip.addEventListener("click", (e) => {
-        const r = way.strip.getBoundingClientRect();
+  const SPEEDS = [0.5, 1, 2, 4];
+  let speed = 1;
+  document.getElementById("compareSpeeds").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-speed]");
+    if (!b) return;
+    speed = SPEEDS[+b.dataset.speed];
+    b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  });
+
+  // a view is turned by dragging it, and stopped by a click; a bar is dragged like a film, and stays where it is left
+  boxes.forEach(({ ways }, k) => {
+    for (const box of ways) {
+      const bar = box.querySelector(".strip");
+      const seek = (e) => {
+        if (!now.rows[k]) return;
+        const r = bar.getBoundingClientRect();
         active = k;
-        times[k] = timeAt(k, (row.total * (e.clientX - r.left)) / r.width);
+        now.times[k] = timeAt(now.rows[k], now.rows[k].total * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+      };
+      let held = false;
+      bar.addEventListener("pointerdown", (e) => {
+        held = true;
+        toggle(false);
+        bar.setPointerCapture(e.pointerId);
+        seek(e);
       });
+      bar.addEventListener("pointermove", (e) => held && seek(e));
+      for (const end of ["pointerup", "pointercancel"]) bar.addEventListener(end, () => (held = false));
+
+      const canvas = box.querySelector("canvas");
       let from = null;
-      way.canvas.addEventListener("pointerdown", (e) => {
+      let turned = 0;
+      canvas.addEventListener("pointerdown", (e) => {
         from = e.clientX;
-        way.canvas.setPointerCapture(e.pointerId);
+        turned = 0;
+        canvas.setPointerCapture(e.pointerId);
       });
-      way.canvas.addEventListener("pointermove", (e) => {
+      canvas.addEventListener("pointermove", (e) => {
         if (from === null) return;
+        turned += Math.abs(e.clientX - from);
         yaw = Math.max(-1.3, Math.min(1.3, yaw - (e.clientX - from) * 0.006));
         from = e.clientX;
         fresh += 1;
       });
-      for (const end of ["pointerup", "pointercancel"]) way.canvas.addEventListener(end, () => (from = null));
+      for (const end of ["pointerup", "pointercancel"]) canvas.addEventListener(end, () => (from = null));
+      canvas.addEventListener("click", () => turned < 5 && toggle(!playing));
     }
   });
 
   // only rows on screen play; where both are, the first goes first
-  const seenRows = new Set();
-  const watch = new IntersectionObserver((es) => es.forEach((e) => seenRows[e.isIntersecting ? "add" : "delete"](rows.findIndex((r) => r.el === e.target))), { threshold: 0.45 });
-  rows.forEach((r) => watch.observe(r.el));
+  const onScreen = new Set();
+  const watch = new IntersectionObserver((es) => es.forEach((e) => onScreen[e.isIntersecting ? "add" : "delete"](boxes.findIndex((r) => r.el === e.target))), { threshold: 0.45 });
+  boxes.forEach((r) => watch.observe(r.el));
   function advance(dt) {
-    if (!seenRows.has(active)) {
+    const { rows, times } = now;
+    const there = (k) => onScreen.has(k) && !!rows[k];
+    if (!there(active)) {
       const other = 1 - active;
-      if (!seenRows.has(other)) return;
+      if (!there(other)) return;
       active = other;
       if (times[other] >= rows[other].seconds) times[other] = 0;
     }
     times[active] += dt;
     if (times[active] < rows[active].seconds) return;
-    const next = seenRows.has(1 - active) ? 1 - active : active;
-    if (next <= active) for (const k of seenRows) times[k] = 0;
+    const next = there(1 - active) ? 1 - active : active;
+    if (next <= active) for (const k of rows.keys()) if (there(k)) times[k] = 0;
     active = next;
     times[active] = 0;
   }
 
-  const query = new URLSearchParams(location.search); // ?compare=1&step=200 opens the second row at that step
+  const query = new URLSearchParams(location.search); // ?task=t9&compare=1&step=200 opens that task's second row at that step
+  await choose(STORIES[query.get("task")] ? query.get("task") : "t0");
   if (query.has("compare")) {
     toggle(false);
     active = +query.get("compare");
-    times[active] = timeAt(active, +query.get("step"));
-    if (active === 1) times[0] = rows[0].seconds;
+    now.times[active] = timeAt(now.rows[active], +query.get("step"));
+    if (active === 1) now.times[0] = now.rows[0].seconds;
   }
   root.classList.add("is-ready");
   let last = performance.now();
-  function loop(now) {
+  function loop(time) {
     requestAnimationFrame(loop);
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-    last = now;
-    if (document.hidden || (!seenRows.size && rows[0].ways[0].stamp)) return;
-    if (playing) advance(dt);
-    rows.forEach((row, k) => {
-      const clock = stepAt(k, times[k]);
+    const dt = Math.min(0.1, Math.max(0, (time - last) / 1000));
+    last = time;
+    if (document.hidden || (!onScreen.size && now.rows[0].ways[0].stamp)) return;
+    if (playing) advance(speed * dt);
+    now.rows.forEach((row, k) => {
+      const clock = stepAt(row, now.times[k]);
       row.el.classList.toggle("is-on", k === active);
       for (const way of row.ways) {
         draw(k, way, clock);
