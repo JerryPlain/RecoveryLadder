@@ -5,13 +5,14 @@ import * as THREE from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { DATA, furnish, json, solids } from "./room.js";
 import { bytes, createStage, fail, fit, reduced } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
-const DATA = "demo/data/";
 const RATE = { policy: 26, correction: 7, agent: 34 }; // steps per second
 const REST = { read: 1.1, search: 1.1, free: 0.5, verdict: 1.1, stop: 2.6, turn: 0.7, end: 4 }; // seconds
-const NUMBERS = ["x", "y", "z", "roll", "pitch", "yaw", "grip"];
+const NUMBERS = ["fwd", "left", "up", "roll", "pitch", "yaw", "close"]; // what a plus means, seen from the robot
+const WAYS = [["back", "forward"], ["right", "left"], ["down", "up"]];
 const COLOUR = { seen: 0xecba55, asked: 0x6fabec, bad: 0xf08394 };
 
 const box = $("stage");
@@ -22,8 +23,7 @@ try {
 }
 
 async function start() {
-  const json = (url) => fetch(DATA + url).then((r) => r.json());
-  const [scene3, solid, all, motion] = await Promise.all([json("scene.json"), bytes(DATA + "scene.bin.gz"), json("episodes.json"), bytes(DATA + "motion.bin.gz")]);
+  const [solid, all, motion] = await Promise.all([solids(), json("episodes.json"), bytes(DATA + "motion.bin.gz")]);
 
   // ---------------------------------------------------------------- the room
   const WIDE = { position: [1.42, 0.62, 1.74], target: [-0.27, -0.03, 1.07] };
@@ -32,52 +32,11 @@ async function start() {
   const { scene, camera, controls } = stage;
   stage.floor({ square: 0.3, radius: 4.2, centre: [0, 0] });
 
-  const loader = new THREE.TextureLoader();
-  const maps = {};
-  const texture = (name) => {
-    if (!maps[name]) {
-      const t = (maps[name] = loader.load(`${DATA}${name}.jpg`));
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.flipY = false; // written the way the simulator keeps them
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = 8;
-    }
-    return maps[name];
-  };
-  const bodies = scene3.bodies.map(() => {
-    const g = new THREE.Group();
-    scene.add(g);
-    return g;
-  });
-  for (const m of scene3.parts) {
-    const g = new THREE.BufferGeometry();
-    const q = new Int16Array(solid, m.p, m.n * 3);
-    const pos = new Float32Array(m.n * 3);
-    for (let i = 0; i < pos.length; i++) pos[i] = m.o[i % 3] + (q[i] / 32767) * m.s;
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(solid, m.k, m.n * 3), 3, true));
-    if (m.map) g.setAttribute("uv", new THREE.BufferAttribute(new Uint16Array(solid, m.t, m.n * 2), 2, true));
-    g.setIndex(new THREE.BufferAttribute(m.w === 2 ? new Uint16Array(solid, m.i, m.f * 3) : new Uint32Array(solid, m.i, m.f * 3), 1));
-    const mesh = new THREE.Mesh(g, material(m, scene3.bodies[m.body]));
-    mesh.castShadow = mesh.receiveShadow = !m.alpha;
-    bodies[m.body].add(mesh);
-  }
-  function material(m, body) {
-    const color = new THREE.Color().setRGB(...m.rgb, THREE.SRGBColorSpace);
-    if (body === "table") return new THREE.MeshStandardMaterial({ color: 0xb0946f, roughness: 0.75 });
-    if (m.map) return new THREE.MeshStandardMaterial({ map: texture(m.map), roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
-    if (m.alpha) return new THREE.MeshStandardMaterial({ color, roughness: 0.2, transparent: true, opacity: 2 * m.alpha, depthWrite: false });
-    if (/^(robot0|gripper0)/.test(body)) {
-      const bright = Math.min(...m.rgb) > 0.7;
-      return new THREE.MeshStandardMaterial({ color: bright ? 0xf4f6f8 : color.multiplyScalar(0.55), roughness: bright ? 0.36 : 0.44 });
-    }
-    return new THREE.MeshStandardMaterial({ color, roughness: 0.6 - 0.35 * m.shine, side: THREE.DoubleSide });
-  }
+  const room = furnish(scene, solid);
 
   // ---------------------------------------------------------------- the recordings
-  const moving = scene3.moving;
   const floats = (at, n) => new Float32Array(motion, at, n);
-  const episodes = all.episodes.map((e) => {
+  const episodes = all.map((e) => {
     const fixes = e.turns.filter((t) => t.who === "correction");
     fixes.forEach((t, i) => (t.proposed = floats(e.proposed + i * 35 * 4, 35)));
     const first = e.turns.filter((t) => t.who !== "agent");
@@ -94,7 +53,7 @@ async function start() {
       value: floats(e.value, e.stop + 1),
       threshold: floats(e.threshold, e.stop + 1),
       parts: Object.fromEntries(
-        Object.entries(e.parts).map(([k, p]) => [k, { n: p.n, poses: new Int16Array(motion, p.poses, p.n * moving * 7), actions: floats(p.actions, (p.n - 1) * 7), hand: floats(p.hand, p.n * 3) }]),
+        Object.entries(e.parts).map(([k, p]) => [k, { n: p.n, poses: new Int16Array(motion, p.poses, p.n * room.moving * 7), actions: floats(p.actions, (p.n - 1) * 7), hand: floats(p.hand, p.n * 3) }]),
       ),
     };
   });
@@ -140,26 +99,7 @@ async function start() {
     return { beat, share, call: beat === "rest" ? Infinity : (call ?? -1), step };
   }
 
-  const a = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
-  const b = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
-  function read(array, i, k, out) {
-    const o = (i * moving + k) * 7;
-    out.p.set(array[o], array[o + 1], array[o + 2]).multiplyScalar(all.metres / 32767);
-    out.q.set(array[o + 4], array[o + 5], array[o + 6], array[o + 3]).normalize(); // the simulator writes w first
-  }
   const part = () => E.parts[T().who === "agent" ? "agent" : "first"];
-  function pose(step) {
-    const p = part();
-    const i = Math.min(p.n - 1, Math.floor(step));
-    const j = Math.min(p.n - 1, i + 1);
-    for (let k = 0; k < moving; k++) {
-      read(p.poses, i, k, a);
-      read(p.poses, j, k, b);
-      bodies[k].position.copy(a.p.lerp(b.p, step - i));
-      bodies[k].quaternion.copy(a.q.slerp(b.q, step - i));
-    }
-  }
-
   // ---------------------------------------------------------------- what the numbers mean, drawn into the scene
   const marks = new THREE.Group();
   scene.add(marks);
@@ -287,13 +227,28 @@ async function start() {
     const at = `background-image:url(${DATA}${E.episode}_policy.webp);background-size:200% ${E.rows * 100}%;background-position-y:${E.rows > 1 ? (100 * row) / (E.rows - 1) : 0}%`;
     return `<div class="pics"><i class="view" role="img" aria-label="The camera across the table" style="${at};background-position-x:0"></i><i class="view" role="img" aria-label="The camera on the wrist" style="${at};background-position-x:100%"></i></div>`;
   };
-  /** Five actions of seven numbers, one column each. */
-  const grid = (actions, title, one = false) =>
-    `<figure class="grid${one ? " grid--one" : ""}"><figcaption>${title}</figcaption>${NUMBERS.map((name, i) => `<span>${name}</span>${[0, 1, 2, 3, 4].map((k) => cell(actions[k * 7 + i])).join("")}`).join("")}</figure>`;
-  const cell = (v) => {
-    const s = Math.round(100 * Math.min(1, Math.abs(v ?? 0)));
-    return `<i style="--s:${s}%;--c:${v < 0 ? "var(--other)" : "var(--ours)"}"${v === undefined ? ' class="is-none"' : ""}></i>`;
-  };
+  /** Several steps' actions as one move: how far back or forward, right or left, down or up, and what the hand does. */
+  function move(actions) {
+    const steps = actions.length / 7;
+    const mean = (i) => actions.reduce((sum, v, k) => sum + (k % 7 === i ? v : 0), 0) / steps;
+    const by = [mean(0), mean(1), mean(2)];
+    const most = Math.max(...by.map(Math.abs));
+    const words = by
+      .map((v, i) => ({ way: WAYS[i][+(v > 0)], share: Math.abs(v) / most }))
+      .filter((w) => w.share > 0.3)
+      .sort((x, y) => y.share - x.share)
+      .map((w) => (w.share < 0.6 ? `a little ${w.way}` : w.way));
+    const shut = Array.from({ length: steps }, (_, k) => actions[k * 7 + 6] > 0);
+    const hand = shut.every((x) => x === shut[0]) ? (shut[0] ? "closed" : "open") : shut.at(-1) ? "closing" : "opening";
+    return { by, words: `${most < 0.08 ? "almost still" : words.join(" and ")}, hand ${hand}` };
+  }
+  /** One line in words for each move, and below them how far each goes in every direction. */
+  function moves(list) {
+    const found = list.map(([kind, title, actions]) => ({ kind, title, ...move(actions) }));
+    const most = Math.max(0.4, ...found.flatMap((m) => m.by.map(Math.abs)));
+    const bar = (m, i) => `<i class="is-${m.kind}" style="${m.by[i] < 0 ? "right" : "left"}:50%;width:${((50 * Math.abs(m.by[i])) / most).toFixed(1)}%"></i>`;
+    return `${found.map((m) => `<p class="wish"><i class="is-${m.kind}"></i>${m.title} <b>${m.words}</b></p>`).join("")}<div class="moves">${WAYS.map(([minus, plus], i) => `<span>${minus}</span><div>${found.map((m) => bar(m, i)).join("")}</div><span>${plus}</span>`).join("")}</div>`;
+  }
 
   function set(beat, title, note, inside) {
     el[beat].title.textContent = title;
@@ -320,8 +275,8 @@ async function start() {
       $("count").textContent = `turn ${asked.indexOf(t) + 1} of ${asked.length}`;
       $("line").textContent = "Two pictures in, the next five moves out, four times a second.";
       set("read", "Reads", "two pictures, the arm’s pose, the task", views(t.row));
-      set("write", "Answers", "seven numbers for each of the next steps", grid(actionsOf(t), "One column a step. Blue is plus, pink is minus.", true));
-      set("act", "Acts", `${many(t.to - t.from, "step")}, watched by a value`, `${curve}<p class="small">How far from success it looks. Above the dotted line, the alarm rings.</p>`);
+      set("write", "Answers", "where the hand goes in the next five steps", moves([["policy", "It wants to go", actionsOf(t)]]));
+      set("act", "Acts", `${many(t.to - t.from, "step")}, while a small network watches`, `${curve}<p class="small">Blue: how far from success the robot seems. Above the dotted line, a correction starts.</p>`);
     },
     correction(t) {
       const k = E.fixes.indexOf(t);
@@ -329,8 +284,8 @@ async function start() {
       $("count").textContent = `${k + 1} of ${E.fixes.length}`;
       $("line").textContent = t.kept ? "The alarm rang. Five changed steps, and it got better, as promised." : k && !E.fixes[k - 1].kept ? "Again it promised to get better, and did not deliver." : "It promised to get better, and did not deliver.";
       set("read", "Reads", "the same pictures, and π0.5’s next moves", views(t.row));
-      set("write", "Searches", "1,280 changes, tried in a learned world model", `<div class="grids">${grid(t.proposed, "π0.5 wanted")}${grid(actionsOf(t), "changed to")}</div>`);
-      set("act", "Acts", "five steps, then it compares", promises(t));
+      set("write", "Changes the move", "the best of 1,280, tried out in a learned model first", moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "Changed to", actionsOf(t)]]));
+      set("act", "Acts", "five steps, then it checks the promise", `${promises(t)}<p class="small">How much closer to success a correction should bring the robot, and how much it did.</p>`);
     },
     stop(t) {
       $("who").textContent = "Stop";
@@ -445,22 +400,23 @@ async function start() {
     ctx.fill();
   }
 
-  // ---------------------------------------------------------------- the rail: one mark per turn
+  // ---------------------------------------------------------------- the rail: who has the arm, turn by turn
   const turnsEl = $("turns");
+  const EYE = '<svg viewBox="0 0 16 16"><path d="M1.4 8S4 3.9 8 3.9 14.6 8 14.6 8 12 12.1 8 12.1 1.4 8 1.4 8Z"/><circle cx="8" cy="8" r="1.9"/></svg>';
+  const ARROW = '<svg viewBox="0 0 16 16"><path d="M2.4 8h11M9.2 3.8 13.4 8l-4.2 4.2"/></svg>';
   function rail() {
-    const most = Math.max(...E.agent.map((t) => t.to - t.from));
-    const mark = (t, i) => {
-      const steps = t.to - t.from;
-      const about = { policy: "π0.5", correction: "Small correction", stop: "Stop", agent: `Agent, turn ${E.agent.indexOf(t) + 1}` }[t.who];
-      const moved = t.who === "agent" && !steps ? "it only looks" : t.who === "stop" ? "" : many(steps, "step");
-      return `<button type="button" data-turn="${i}" class="turn turn--${t.who}${steps ? "" : " is-still"}" style="--h:${(100 * Math.sqrt(steps / most)).toFixed(0)}%" title="${about}${moved ? `: ${moved}` : ""}" aria-label="${about}${moved ? `, ${moved}` : ""}"><i></i></button>`;
+    const button = (t, i) => {
+      const n = { correction: E.fixes, agent: E.agent }[t.who]?.indexOf(t) + 1;
+      const about = { policy: `π0.5, steps ${t.from} to ${t.to}`, correction: `Small correction ${n}`, stop: "Stop", agent: `The agent, turn ${n}: ${t.caption}` }[t.who];
+      const inside = { policy: "", correction: n, stop: "<i></i>", agent: `<b>${n}</b>${t.to > t.from ? ARROW : EYE}` }[t.who];
+      return `<button type="button" data-turn="${i}" class="turn turn--${t.who}" style="--n:${t.to - t.from}" title="${escape(about)}" aria-label="${escape(about)}">${inside}</button>`;
     };
     const cut = E.turns.findIndex((t) => t.who === "stop");
-    const group = (name, from, to, about) => `<div class="group group--${name}" style="--n:${to - from}"><div class="group__turns">${E.turns.slice(from, to).map((t, i) => mark(t, from + i)).join("")}</div><p>${about}</p></div>`;
+    const group = (name, from, to, about) => `<div class="group group--${name}"><p>${about}</p><div class="group__turns">${E.turns.slice(from, to).map((t, i) => button(t, from + i)).join("")}</div></div>`;
     turnsEl.innerHTML =
-      group("before", 0, cut, 'π0.5<span class="gold">small corrections</span>') +
-      group("stop", cut, cut + 1, "stop") +
-      group("agent", cut + 1, E.turns.length, `the agent<span>a bar where it moves, a ring where it only looks</span>`);
+      group("before", 0, cut, `π0.5 moves the arm <span class="gold">${many(E.fixes.length, "small correction")}</span>`) +
+      group("stop", cut, cut + 1, "Stop") +
+      group("agent", cut + 1, E.turns.length, `The agent takes over <span>${EYE}only looks</span><span>${ARROW}moves the arm</span>`);
   }
   turnsEl.addEventListener("click", (e) => {
     const to = e.target.closest("[data-turn]");
@@ -481,11 +437,7 @@ async function start() {
     built = null;
     document.querySelectorAll("[data-episode]").forEach((x) => x.classList.toggle("is-on", +x.dataset.episode === k));
     $("task").innerHTML = `“${E.task[0].toUpperCase()}${E.task.slice(1)}.” <span>Two things have traded places.</span>`;
-    bodies.slice(moving).forEach((g, i) => {
-      const [x, y, z, w, i1, j1, k1] = E.still[i];
-      g.position.set(x, y, z);
-      g.quaternion.set(i1, j1, k1, w);
-    });
+    room.still(E.still);
     rail();
     for (const t of E.agent) for (const n of t.read.pictures) new Image().src = `${DATA}${E.episode}/${n}.webp`;
   }
@@ -568,7 +520,7 @@ async function start() {
   stage.run((dt) => {
     if (playing) advance(dt);
     const n = now();
-    pose(n.step);
+    room.pose(part().poses, n.step);
     panel(n);
     sent(n);
     if (idle) look(dt);

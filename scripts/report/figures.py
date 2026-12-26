@@ -38,8 +38,8 @@ def takeaway(scenes):
     arrow(ax, (57.8, 40.6), (70.6, 40.6), colour=C["policy"], lw=1.5)
     ax.text(63.9, 41.6, "two broken promises", fontsize=7.6, color=C["policy"], ha="center", va="bottom")
 
-    rows = (("askew", "It lost its way", "The arm starts askew. \u03c00.5\nknows the task, but misses\nby a few centimetres."),
-            ("swapped", "The world has changed", "Rack and cabinet have traded\nplaces. \u03c00.5 goes to where\nthe rack used to be."))
+    rows = (("askew", "The arm is a little off", "It starts twisted. \u03c00.5\nknows the task, but misses\nby a few centimetres."),
+            ("swapped", "Things have moved", "Rack and cabinet have traded\nplaces. What \u03c00.5 learned\nto do no longer fits."))
     for k, (setting, title, text) in enumerate(rows):
         y = 17.4 - k * (h + gap)
         picture(ax, plt.imread(scenes / f"fails_{setting}.png"), 0.4, y, h, h)

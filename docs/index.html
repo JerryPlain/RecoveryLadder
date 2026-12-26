@@ -13,13 +13,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="demo/showcase.css?v=1" />
-    <link rel="stylesheet" href="demo/demo.css?v=2" />
+    <link rel="stylesheet" href="demo/demo.css?v=3" />
     <script type="importmap">
       {
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-          "./demo/stage.js": "./demo/stage.js?v=1"
+          "./demo/stage.js": "./demo/stage.js?v=1",
+          "./demo/room.js": "./demo/room.js?v=1"
         }
       }
     </script>
@@ -58,10 +59,99 @@
           </dl>
         </div>
 
+        <section class="compare" id="compare">
+          <div class="compare__head">
+            <div>
+              <h2>Same moment, different help</h2>
+              <p class="part__line">&ldquo;Open the middle drawer.&rdquo; The trained policy, π0.5, fails twice, for two different reasons.</p>
+            </div>
+            <p class="key"><span><i></i>help differs from here</span><span><i style="--c: var(--gold)"></i>a small correction</span><span><i style="--c: var(--ours)"></i>the agent</span></p>
+            <button type="button" class="btn btn--round" id="comparePlay" aria-label="Pause"></button>
+          </div>
+
+          <div class="row" data-row="0">
+            <div class="row__head">
+              <h3>The arm is a little off</h3>
+              <p>The cabinet stands where it always does, but the hand comes in <b>2&nbsp;cm</b> off and opens the wrong drawer.</p>
+              <p class="row__so row__so--gold">A small correction can be enough</p>
+            </div>
+            <div class="row__ways">
+              <figure class="way way--policy" data-way="policy">
+                <div class="way__view"><canvas></canvas><b class="way__name">No help</b><i class="way__mark" aria-hidden="true"></i></div>
+                <figcaption>
+                  <div class="strip"></div>
+                  <p class="way__say"></p>
+                  <p class="rate"><b>0</b> of 550 such failures rescued<i style="--v: 0"></i></p>
+                </figcaption>
+              </figure>
+              <figure class="way way--correct" data-way="correct">
+                <div class="way__view"><canvas></canvas><b class="way__name">Small corrections</b><i class="way__mark" aria-hidden="true"></i></div>
+                <figcaption>
+                  <div class="strip"></div>
+                  <p class="way__say"></p>
+                  <p class="rate"><b>263</b> of 550 such failures rescued<i style="--v: 47.8"></i></p>
+                </figcaption>
+              </figure>
+              <figure class="way way--agent way--idle" data-way="agent">
+                <div class="way__view"><canvas></canvas><b class="way__name">Agent</b><span class="way__idle">not called</span><i class="way__mark" aria-hidden="true"></i></div>
+                <figcaption>
+                  <div class="strip"></div>
+                  <p class="way__say"></p>
+                  <p class="rate rate--none">not measured yet on such failures</p>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="row" data-row="1">
+            <div class="row__head">
+              <h3>The cabinet has moved</h3>
+              <p>It has traded places with the wine rack. The hand still goes to the old place, <b>30&nbsp;cm</b> from the drawer.</p>
+              <p class="row__so row__so--blue">It takes an agent</p>
+            </div>
+            <div class="row__ways">
+              <figure class="way way--policy" data-way="policy">
+                <div class="way__view"><canvas></canvas><b class="way__name">No help</b><i class="way__mark" aria-hidden="true"></i></div>
+                <figcaption>
+                  <div class="strip"></div>
+                  <p class="way__say"></p>
+                  <p class="rate"><b>0</b> of 60 such failures rescued<i style="--v: 0"></i></p>
+                </figcaption>
+              </figure>
+              <figure class="way way--correct" data-way="correct">
+                <div class="way__view"><canvas></canvas><b class="way__name">Small corrections</b><i class="way__mark" aria-hidden="true"></i></div>
+                <figcaption>
+                  <div class="strip"></div>
+                  <p class="way__say"></p>
+                  <p class="rate"><b>0</b> of 60 such failures rescued<i style="--v: 0"></i></p>
+                </figcaption>
+              </figure>
+              <figure class="way way--agent" data-way="agent">
+                <div class="way__view"><canvas></canvas><b class="way__name">Agent</b><i class="way__mark" aria-hidden="true"></i></div>
+                <figcaption>
+                  <div class="strip"></div>
+                  <p class="way__say"></p>
+                  <p class="rate"><b>40</b> of 60 such failures rescued<i style="--v: 66.7"></i></p>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+          <p class="fine">
+            Drag a view to turn them all. The two episodes were chosen because they show the difference well; the counts below the pictures are over all validation failures of π0.5:
+            550 on four tasks where the arm starts in a twisted pose, 60 on three tasks where two things have traded places. A rescue counts when the simulator first reports success;
+            <a href="https://github.com/JerryPlain/RecoveryLadder#what-it-does-not-show">18 of the agent&rsquo;s 40 still hold after the hand lets go</a>.
+          </p>
+        </section>
+
+        <section class="part" id="turns-of-the-agent">
+          <h2>What the agent does differently</h2>
+          <p class="part__line">It does not nudge the old plan. It looks where things are now, writes code, reads what came of it, and tries again. Here is the rescue from above, turn by turn, and two more.</p>
+        </section>
+
         <div class="play" id="playground">
           <div class="play__top">
             <div class="seg" role="group" aria-label="Episode">
-              <button type="button" data-episode="0" class="is-on">Bottle</button><button type="button" data-episode="1">Drawer</button><button type="button" data-episode="2">Plate</button>
+              <button type="button" data-episode="0" class="is-on">Drawer</button><button type="button" data-episode="1">Bottle</button><button type="button" data-episode="2">Plate</button>
             </div>
             <p id="task"></p>
           </div>
@@ -114,7 +204,7 @@
           <h2>What each rung is worth</h2>
           <div class="duels">
             <div class="duel">
-              <h3>Success, arm starts askew <span>(higher is better)</span></h3>
+              <h3>Success, arm starts twisted <span>(higher is better)</span></h3>
               <p class="ours"><b>66.3<small>%</small></b><em>correct, then stop</em><i style="--v: 66.3"></i></p>
               <p class="other"><b>54.2<small>%</small></b><em>policy alone</em><i style="--v: 54.2"></i></p>
             </div>
@@ -133,31 +223,6 @@
             Validation episodes: 1,200 over four tasks for the first two; for the third, 60 over three tasks in which two things have traded places. A rescue counts when the simulator
             first reports success; <a href="https://github.com/JerryPlain/RecoveryLadder#what-it-does-not-show">18 of the 40 still hold after the hand lets go</a>.
           </p>
-        </section>
-
-        <section class="part">
-          <h2>Different failures need different help</h2>
-          <p class="part__line">Episodes the stop rule gave up on, and how many each helper still brought to success.</p>
-          <div class="kinds">
-            <div class="kind">
-              <h3>The arm starts askew</h3>
-              <p>The policy knows the scene and only lost its way. A second start is often enough.</p>
-              <dl class="bars">
-                <dt>Policy goes on</dt><dd><i style="--v: 5"></i></dd><b>2 <em>of 40</em></b>
-                <dt>Restart</dt><dd><i style="--v: 70; --c: #c9b48a"></i></dd><b style="--c: #c9b48a">28 <em>of 40</em></b>
-                <dt>Agent</dt><dd><i style="--v: 0"></i></dd><b><em>not run</em></b>
-              </dl>
-            </div>
-            <div class="kind">
-              <h3>Two things trade places</h3>
-              <p>The policy reaches for where things used to be, every time. It takes someone who looks again.</p>
-              <dl class="bars">
-                <dt>Policy goes on</dt><dd><i style="--v: 0"></i></dd><b>0 <em>of 60</em></b>
-                <dt>Restart</dt><dd><i style="--v: 0"></i></dd><b style="--c: #c9b48a">0 <em>of 60</em></b>
-                <dt>Agent</dt><dd><i style="--v: 66.7; --c: var(--ours)"></i></dd><b style="--c: var(--ours)">40 <em>of 60</em></b>
-              </dl>
-            </div>
-          </div>
         </section>
 
         <section class="part blog" id="blog">
@@ -198,6 +263,7 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/app.js?v=2"></script>
+    <script type="module" src="demo/compare.js?v=1"></script>
+    <script type="module" src="demo/app.js?v=3"></script>
   </body>
 </html>

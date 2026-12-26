@@ -1,0 +1,17 @@
+{
+ "episode": "t0_val241",
+ "stop": 54,
+ "endings": {
+  "policy": {
+   "success": false,
+   "steps": 246
+  },
+  "correct": {
+   "success": true,
+   "steps": 44,
+   "corrections": [
+    54
+   ]
+  }
+ }
+}

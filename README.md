@@ -11,7 +11,7 @@
 [![Tests](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="docs/assets/clip.mp4"><img src="docs/assets/clip.webp" width="100%" alt="A robot arm reaches for a bottle. Its red shadow, the policy alone, pushes the bottle over; the arm, lit in gold while it is corrected, grasps it and lays it on the rack. Then rack and cabinet trade places: the gold shadow keeps reaching for the old place, while the arm, lit in blue, takes the bottle to the new one."/></a>
+<a href="docs/assets/clip.mp4"><img src="docs/assets/clip.webp" width="100%" alt="A robot arm reaches for a bottle. Its red shadow, the policy alone, pushes the bottle over; the arm, lit in gold while it is corrected, grasps it and lays it on the rack. Then rack and cabinet trade places: the gold shadow, corrected again and again, never picks the bottle up, while the arm, lit in blue, takes it to the rack where that stands now."/></a>
 
 <sub>Two recorded episodes. The arm lights up in <b>gold</b> while a small correction guides it, and in <b>blue</b> when the agent takes it. The shadow is
 what would have happened otherwise: the policy alone in <b>red</b>, more and more small corrections in <b>gold</b>.</sub>
@@ -26,12 +26,12 @@ what would have happened otherwise: the policy alone in <b>red</b>, more and mor
 A trained robot policy is about to fail. **When is a small correction enough, and when does it take an agent?** RecoveryLadder starts with the
 small help: a few corrected steps, then the policy goes on. When that stops working, it notices, and hands the arm to an agent. The policy itself is never changed.
 
-<p align="center"><img src="docs/assets/takeaway.png" width="100%" alt="When the policy lost its way, small corrections rescue 263 of 550 failures. When the world has changed, they rescue 0 of 60, and an agent that takes over after two broken promises rescues 40 of 60."/></p>
+<p align="center"><img src="docs/assets/takeaway.png" width="100%" alt="When the arm is a little off, small corrections rescue 263 of 550 failures. When things have moved, they rescue 0 of 60, and an agent that takes over after two broken promises rescues 40 of 60."/></p>
 
-- **It lost its way: a small correction can be enough.** The policy knows the task and only strays from its path. Bringing it back, a few steps at
-  a time, rescues 263 of its 550 failures, 128 of them with one or two corrections.
-- **The world has changed: it takes an agent.** Small corrections mend the way, not the destination. Up to 55 of them in an episode rescue
-  none of 60. An agent that looks again rescues **40 of 60**.
+- **The arm is a little off: a small correction can be enough.** What the task needs is where π0.5 expects it, but the hand comes in a few
+  centimetres beside it. Bringing it back, a few steps at a time, rescues 263 of its 550 failures, 128 of them with one or two corrections.
+- **Things have moved: it takes an agent.** A correction shifts the hand by centimetres, and the drawer now stands 30 cm away. Up to 55
+  corrections in an episode rescue none of 60. An agent that looks again rescues **40 of 60**.
 - **Broken promises tell when small corrections will not do.** Every correction promises a drop of the distance to success. If two in a row deliver
   less than a quarter of it, the robot stops correcting. That alone lifts success from 61.8 % to **66.3 %** (π0.5 alone: 54.2 %), with **81 %
   fewer** corrections.
@@ -84,8 +84,9 @@ without it:
 The agent is [Fast-RUA](https://github.com/roboterax/Fast-RUA) as released, and not only its weights: its instructions, its Python session, its robot
 functions, its segmentation model and its motions are used unchanged. Ours is the blue box. It stands in for Fast-RUA's own simulator, so that the
 agent wakes up in the middle of a failing episode and not at the start of a fresh one. The pictures, the code and the output are from the
-second episode above, reply 12 of 16. The **[interactive demo](https://jerryplain.github.io/RecoveryLadder/)** plays all sixteen, and two more episodes: what
-the agent reads, the code it writes, each function it calls, what comes back and how the arm moves.
+second episode above, reply 12 of 16. The **[interactive demo](https://jerryplain.github.io/RecoveryLadder/)** plays no help, small corrections and
+the agent side by side from the same moment, and then every turn of three rescues: what the agent reads, the code it writes, each function it calls,
+what comes back and how the arm moves.
 
 Every formula and setting, and each choice that the Back on Track paper leaves open: [`docs/architecture.md`](docs/architecture.md).
 
@@ -131,9 +132,10 @@ All numbers are on **validation** episodes and recomputed from the ledgers in [`
 | agent, general model not trained for robots | – | 1 / 60 |
 | agent, Fast-RUA | – | **40 / 60** |
 
-- **Askew, the policy only lost its way.** Put back at its start, it mostly succeeds. How an agent does here
+- **Askew, the policy mostly needs a better start.** Put back in its usual start pose, it succeeds in 28 of 40. How an agent does here
   is being measured: the two open cells.
-- **Swapped, it knows the way to the wrong place.** Alone it fails all 60 of these episodes, and the first rung stops itself in all 60. It
+- **Swapped, what it learned to do no longer fits.** Alone it fails all 60 of these episodes, and the first rung stops itself in all 60. On t0 the
+  hand goes to where the drawers used to be, in all 20. On t5 and t9 it gets near the plate or the bottle and does not do the task. It
   takes someone who looks again.
 - **Tools are not enough.** The same tools in the hands of a general 27-billion-parameter model rescue one episode of 60.
 
@@ -236,7 +238,7 @@ RecoveryLadder/
 │   ├── handover/       an episode taken over where it stands; the adapter to Fast-RUA
 │   └── loop.py         one episode, step for step as openpi's own client runs it
 ├── scripts/            evaluate, hand over, train; report/ makes every table, figure and the video
-├── results/            per-episode ledgers, the tables, four recorded episodes
+├── results/            per-episode ledgers, the tables, five recorded episodes
 ├── checkpoints/        how the released weights were made, and their checksums
 ├── setup/  slurm/      pinned installation; the jobs
 ├── docs/               architecture, reproduction, the demo page

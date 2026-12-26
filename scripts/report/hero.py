@@ -145,7 +145,7 @@ def played(folder, act, i, plan, data, about, frames):
     return image.convert("RGB")
 
 
-TITLES = {1: ("The arm starts askew", "\u03c00.5 knows the way. It only starts off it."), 2: ("The rack has moved", "\u03c00.5 goes on to where the rack used to be.")}
+TITLES = {1: ("The arm is a little off", "\u03c00.5 knows the task, but starts it twisted."), 2: ("Things have moved", "Rack and cabinet have traded places.")}
 SAME = {1: ("the same start, the same policy", MUTED), 2: ("small corrections", GOLD)}
 NAMES = {1: {"left": ("\u03c00.5 alone", RED), "right": ("one small correction", GOLD)},
          2: {"left": ("more small corrections", GOLD), "right": ("an agent takes over", BLUE)}}
@@ -185,8 +185,8 @@ def below(d, act, i, steps, part, parted, waiting, data, about):
         return
     made = sum(now >= c for c in about["endings"]["correct"]["corrections"])
     write(d, (left, y + 2), str(made), 50, GOLD, "Bold")
-    write(d, (left + 72, y + 8), "small corrections. They mend the way", 22, INK, "Semibold")
-    write(d, (left + 72, y + 38), "to where the rack used to be.", 22, INK, "Semibold")
+    write(d, (left + 72, y + 8), "small corrections, and still", 22, INK, "Semibold")
+    write(d, (left + 72, y + 38), "the bottle is not picked up.", 22, INK, "Semibold")
     turn = [t for t in about["turns"] if t["from"] <= max(0, steps["right"] - part)][-1]
     code(d, (right - 4, y - 4, right + PW - 4, H - 10), turn["code"])
 
@@ -217,8 +217,8 @@ def takeaway(folder, frames):
     d = ImageDraw.Draw(image)
     corrected, few, agent, moved = counts()
     write(d, (W / 2, 24), "How much help does it take?", 38, INK, "Semibold", "ma")
-    parts = (("It only lost its way", "A small correction can be enough.", GOLD, (corrected, "failures, by small corrections"), (few, "of them with only one or two")),
-             ("The world has changed", "It takes an agent that looks again.", BLUE, (agent, "failures, by an agent"), (moved, "by small corrections")))
+    parts = (("The arm is a little off", "A small correction can be enough.", GOLD, (corrected, "failures, by small corrections"), (few, "of them with only one or two")),
+             ("Things have moved", "It takes an agent that looks again.", BLUE, (agent, "failures, by an agent"), (moved, "by small corrections")))
     for k, (what, answer, colour, count, other) in enumerate(parts):
         x = X["left" if k == 0 else "right"]
         d.rounded_rectangle((x, 92, x + PW, 610), 16, fill=CARD)
@@ -231,7 +231,7 @@ def takeaway(folder, frames):
         write(d, (x + 26, 522), count[1], 20, TEXT)
         write(d, (x + 340, 474), other[0], 32, TEXT, "Semibold")
         write(d, (x + 340, 522), other[1], 20, MUTED)
-        write(d, (x + 26, 568), ("rescued, four tasks, arm askew, validation episodes", "rescued, three tasks, furniture swapped, development episodes")[k], 16, MUTED, "It")
+        write(d, (x + 26, 568), ("rescued, four tasks, arm twisted, validation episodes", "rescued, three tasks, furniture swapped, development episodes")[k], 16, MUTED, "It")
     write(d, (W / 2, 640), "The robot can tell when small corrections will not do: they no longer deliver what they promise.", 24, INK, "Semibold", "ma")
     return image
 

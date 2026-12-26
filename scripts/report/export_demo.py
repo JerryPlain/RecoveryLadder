@@ -1,10 +1,12 @@
 """Write what the demo page (docs/index.html) replays: the scene's meshes and textures once, where every body was at every recorded step, and
 what whoever had the arm was shown, asked for and was told.
 
-    python scripts/report/export_demo.py t9_s18 t0_s17 t5_s18          reads results/moments, writes docs/demo/data
+    python scripts/report/export_demo.py t0_s17 t9_s18 t5_s18          reads results/moments, writes docs/demo/data
 
     scene.json, scene.bin.gz      meshes in their body's frame, merged by material: int16 positions, int8 normals, uint16 texture coordinates
     <texture>.jpg
+    compare.json                  the two episodes of ROWS, each played on in several ways from the step where they part; and where the arrays lie in
+    compare.bin.gz                poses (int16) and the hand's path (float32)
     episodes.json                 per episode its turns: the policy's, the corrections, the agent's (agent_log.py); and where its arrays lie in
     motion.bin.gz                 poses (int16), actions and the value (float32)
     <episode>_policy.webp         the two pictures of each of the policy's turns, one turn below the other
@@ -31,6 +33,7 @@ OUT = REPO / "docs" / "demo" / "data"
 CAPTIONS = REPO / "scripts" / "report" / "captions.json"
 METRES = 4.0                                              # int16 positions span -4 to 4 m, 0.12 mm apart
 PARTS = ("first", "agent")
+ROWS = {"t0_val241": ("policy", "correct"), "t0_s17": ("policy", "correct", "agent")}         # the comparison: the same task, two failures
 VISUAL, MESH, BOX, CYLINDER = 1, 7, 6, 5                  # robosuite's group of visual geometry, and MuJoCo's types
 
 
@@ -141,7 +144,7 @@ def export_scene(scene):
     for p in parts:
         p["body"] = bodies.index(p["body"])
     blob.save(OUT / "scene.bin.gz")
-    (OUT / "scene.json").write_text(json.dumps({"parts": parts, "bodies": [name(model, "BODY", b) for b in bodies],
+    (OUT / "scene.json").write_text(json.dumps({"metres": METRES, "parts": parts, "bodies": [name(model, "BODY", b) for b in bodies],
                                                 "moving": sum(model.body_weldid[b] != 0 for b in bodies)}, default=int))
     print(f"{sum(p['f'] for p in parts):,} triangles, {len(parts)} parts, {len(blob.data) / 1e6:.1f} MB, textures {list(textures.values())}")
     return [name(model, "BODY", b) for b in bodies]
@@ -182,6 +185,45 @@ def policy_pictures(scene, states, turns):
     return np.concatenate(rows)
 
 
+def replay(scene, states, bodies, blob):
+    """A stretch of states as the page reads it: how many, and where the poses of the moving bodies and the hand's path lie in ``blob``."""
+    where, hand = poses(scene, states, bodies)
+    packed = np.concatenate([where[..., :3] / METRES, where[..., 3:]], -1)[:, :len(moving(scene, bodies))]
+    return {"n": len(where), "poses": blob.add(np.round(packed * 32767).astype(np.int16)), "hand": blob.add(hand.astype(np.float32))}
+
+
+def body(scene, name):
+    return mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, name)
+
+
+def moving(scene, bodies):
+    return [b for b in bodies if scene.model.body_weldid[body(scene, b)] != 0]
+
+
+def room(scene, bodies):
+    """What stands still in this episode, and the point that the agent measures from."""
+    still = [body(scene, b) for b in bodies[len(moving(scene, bodies)):]]
+    return {"still": np.concatenate([scene.data.xpos[still], scene.data.xquat[still]], 1).round(5).tolist(),
+            "base": scene.data.xpos[body(scene, "robot0_base")].round(4).tolist()}
+
+
+def compare(bodies):
+    """The two episodes that are played on in several ways."""
+    blob, rows = Blob(), []
+    for episode, ways in ROWS.items():
+        data, about = storyboard.moment(episode)
+        scene = Scene(episode)
+        row = {"episode": episode, "task": scene.env.language_instruction, "part": about["stop"], "first": replay(scene, data["first"], bodies, blob),
+               "ways": {way: {**replay(scene, data[way], bodies, blob), **about["endings"][way]} for way in ways}, **room(scene, bodies)}
+        row["ways"]["correct"]["corrections"] = sorted({int(c[0]) for c in data["corrections"]} | set(row["ways"]["correct"]["corrections"]))
+        if "agent" in ways:                                               # where it first measured what it was looking for
+            row["ways"]["agent"]["seen"] = next(call["box"] for turn in about["turns"] for call in turn["calls"] if "box" in call)
+        rows.append(row)
+        print(episode, "parts at step", row["part"], {way: (w["success"], w["n"]) for way, w in row["ways"].items()})
+    blob.save(OUT / "compare.bin.gz")
+    (OUT / "compare.json").write_text(json.dumps(rows, separators=(",", ":")))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("episodes", nargs="+")
@@ -193,15 +235,10 @@ def main():
         data, about = storyboard.moment(episode)
         scene = Scene(episode)
         bodies = bodies or export_scene(scene)
-        moving = [b for b in bodies if scene.model.body_weldid[mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, b)] != 0]
         entry = {"episode": episode, "task": scene.env.language_instruction, "stop": about["stop"], "steps": about["endings"]["agent"]["steps"], "parts": {}}
         for part in PARTS:
-            where, hand = poses(scene, data[part], bodies)
-            packed = np.concatenate([where[..., :3] / METRES, where[..., 3:]], -1)
-            entry["parts"][part] = {"n": len(where), "poses": motion.add(np.round(packed[:, :len(moving)] * 32767).astype(np.int16)),
-                                    "actions": motion.add(data[f"{part}_actions"].astype(np.float32)), "hand": motion.add(hand.astype(np.float32))}
-        entry["still"] = where[0, len(moving):].round(5).tolist()
-        entry["base"] = scene.data.xpos[mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, "robot0_base")].round(4).tolist()
+            entry["parts"][part] = {**replay(scene, data[part], bodies, motion), "actions": motion.add(data[f"{part}_actions"].astype(np.float32))}
+        entry.update(room(scene, bodies))
         entry["value"] = motion.add(smoothed(data["values"]).astype(np.float32))
         entry["threshold"] = motion.add(threshold(np.arange(about["stop"] + 1)).astype(np.float32))
         entry["proposed"] = motion.add(data["proposed"].astype(np.float32))
@@ -215,8 +252,9 @@ def main():
         entry["turns"] = turns + [{"who": "agent", "caption": line, **numbered(turn)} for line, turn in zip(captions[episode], about["turns"])]
         about_all.append(entry)
         print(episode, len(turns), "turns before the stop,", len(about["turns"]), "of the agent")
+    compare(bodies)
     motion.save(OUT / "motion.bin.gz")
-    (OUT / "episodes.json").write_text(json.dumps({"metres": METRES, "episodes": about_all}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (OUT / "episodes.json").write_text(json.dumps(about_all, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def numbered(turn):
