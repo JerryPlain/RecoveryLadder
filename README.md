@@ -11,14 +11,13 @@
 [![Tests](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="Two recorded episodes. With the arm askew, the policy alone pushes the bottle over, while one small correction lets it grasp. With the rack moved, 47 small corrections fail, while an agent that takes over at the stop succeeds."/></a>
+<a href="docs/assets/clip.mp4"><img src="docs/assets/clip.webp" width="100%" alt="A robot arm reaches for a bottle. Its red shadow, the policy alone, pushes the bottle over; the arm, lit in gold while it is corrected, grasps it and lays it on the rack. Then rack and cabinet trade places: the gold shadow keeps reaching for the old place, while the arm, lit in blue, takes the bottle to the new one."/></a>
 
-<sub>Two recorded episodes. <b>1</b> The arm starts askew: five corrected steps, the hand 5 cm higher, and the policy finishes on its own.
-<b>2</b> The rack has moved: 47 corrections mend the way to the wrong place, while an agent, called in when two promises in a row are broken,
-looks again and succeeds. <a href="docs/assets/hero.mp4">Full video</a>.</sub>
+<sub>Two recorded episodes. The arm lights up in <b>gold</b> while a small correction guides it, and in <b>blue</b> when the agent takes it. The shadow is
+what would have happened otherwise: the policy alone in <b>red</b>, more and more small corrections in <b>gold</b>.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/RecoveryLadder/)** · **[Weights](https://github.com/JerryPlain/RecoveryLadder/releases/tag/weights-v1.0)** ·
-**[Video](docs/assets/hero.mp4)**
+**[Explained video](docs/assets/hero.mp4)**
 
 [Method](#method) · [Two ways to fail](#two-ways-to-fail) · [Results](#results) · [Limits](#what-it-does-not-show) · [Getting started](#getting-started) · [Citation](#citation)
 
@@ -67,7 +66,7 @@ asked not of the size of a step but of a kind of help. It needs nothing that the
 
 <p align="center"><img src="docs/assets/stop_rule.png" width="100%" alt="The value over one episode, its threshold, three corrections with what they promised and delivered, and the stop"/></p>
 
-<sub>The second episode of the video. The first correction delivers what it promised. The next two do not, and the rule stops them at step 82.</sub>
+<sub>The second episode of the [explained video](docs/assets/hero.mp4). The first correction delivers what it promised. The next two do not, and the rule stops them at step 82.</sub>
 
 **d · Hand over.** From the step of the stop, an agent has the arm: [Fast-RUA](https://github.com/roboterax/Fast-RUA) looks through both cameras,
 measures objects, writes code and runs it, for some two minutes on two GPUs. To know what the agent itself adds, the same stopped episodes are also played to the end
@@ -85,7 +84,7 @@ without it:
 The agent is [Fast-RUA](https://github.com/roboterax/Fast-RUA) as released, and not only its weights: its instructions, its Python session, its robot
 functions, its segmentation model and its motions are used unchanged. Ours is the blue box. It stands in for Fast-RUA's own simulator, so that the
 agent wakes up in the middle of a failing episode and not at the start of a fresh one. The pictures, the code and the output are from the
-second episode of the video, reply 12 of 16.
+second episode above, reply 12 of 16.
 
 Every formula and setting, and each choice that the Back on Track paper leaves open: [`docs/architecture.md`](docs/architecture.md).
 
@@ -150,6 +149,8 @@ Per task, with intervals and times: [`results/tables.md`](results/tables.md).
 - **On swapped t3 the policy needs no help**: it succeeds in 20 of 20, in 14 with corrections, and in 18 with corrections that stop.
 - **Counting does almost as well.** Simply giving up after the eighth correction tells failures from successes about as reliably as the rule. The
   rule knows some 16 steps earlier.
+- **This repository has not been run end to end yet.** The numbers come from the research code that it was distilled from. A run on a GPU, to be
+  compared with those recordings bit for bit, is still to come.
 - **Validation, simulation, four tasks.** "Two in a row" was chosen on earlier runs of the same validation episodes; stopping after one shortfall does
   equally well on average (66.5 %). Only the first rung without the rule has been run on test episodes, for t0: 58.7 % to 92.0 %. That split was used
   twice; an earlier value network gave 90.0 %.
@@ -217,7 +218,7 @@ RecoveryLadder/
 │   ├── handover/       an episode taken over where it stands; the adapter to Fast-RUA
 │   └── loop.py         one episode, step for step as openpi's own client runs it
 ├── scripts/            evaluate, hand over, train; report/ makes every table, figure and the video
-├── results/            per-episode ledgers, the tables, three recorded episodes
+├── results/            per-episode ledgers, the tables, four recorded episodes
 ├── checkpoints/        how the released weights were made, and their checksums
 ├── setup/  slurm/      pinned installation; the jobs
 ├── docs/               architecture, reproduction, the demo page

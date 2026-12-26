@@ -1,6 +1,6 @@
-"""The video at the top of the README: when a small correction is enough, and when it takes an agent.
+"""The explained video: when a small correction is enough, and when it takes an agent.
 
-    python scripts/report/hero.py --frames <folder of render_moment.py>          writes docs/assets/hero.mp4 and hero.gif
+    python scripts/report/hero.py --frames <folder of render_moment.py>          writes docs/assets/hero.mp4
 
 Two acts of the same task (storyboard.py), then the counts. In each act both pictures are the same episode until one of them gets the help that it
 needs. Every scene, value and line of code is from the recordings in results/moments, every count from results. Runs with the models' Python.
@@ -267,9 +267,6 @@ def main():
         process.stdin.write(frame(n).tobytes())
     process.stdin.close()
     assert process.wait() == 0
-    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(assets / "hero.mp4"), "-vf",                 # still walls keep it small
-                    "hqdn3d=4:3:9:9,fps=7,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=224:stats_mode=full[p];"
-                    "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle", str(assets / "hero.gif")], check=True)
 
 
 if __name__ == "__main__":

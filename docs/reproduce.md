@@ -72,7 +72,9 @@ These read the ledgers in [`results/`](../results), so they need none of the abo
 python scripts/report/moments.py t9_s18 --first <run> --ending policy=<run> restart=<run> agent=<run> correct=<run>     # one episode, collected
 python scripts/report/moments.py t9_val260 --at 64 --first <run> --ending policy=<run> correct=<run>                   # the video's first act
 for k in $(seq 0 23); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_moment.py --out frames --part $k 24 & done; wait
-"$MODELS_PYTHON" scripts/report/hero.py --frames frames                 # docs/assets/hero.mp4 and .gif
+"$MODELS_PYTHON" scripts/report/hero.py --frames frames                 # docs/assets/hero.mp4: side by side, explained
+for k in $(seq 0 39); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/clip.py --out clip --part $k 40 & done; wait
+"$LIBERO_PYTHON" scripts/report/clip.py --out clip --encode             # docs/assets/clip.mp4: one shot, no words
 MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_stills.py t5_val277 --out stills
 "$MODELS_PYTHON" scripts/report/figures.py --scenes stills              # with the two figures that show scenes
 "$MODELS_PYTHON" scripts/report/pipeline.py --scenes stills             # the figure of the method
