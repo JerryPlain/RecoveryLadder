@@ -8,6 +8,7 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { DATA, furnish, ghost, json, solids } from "./room.js";
 import { bytes, createStage, fail, fit, reduced } from "./stage.js";
+import { sub, sup, wiring } from "./wiring.js";
 
 const $ = (id) => document.getElementById(id);
 const RATE = { policy: 26, correction: 5, agent: 34 }; // steps per second
@@ -321,20 +322,20 @@ async function start() {
     `<table class="fixes"><tr><th></th><th>V before</th><th>predicted</th><th>real</th><th>came true</th></tr>${E.fixes
       .map((c) => `<tr><td>step ${c.from}</td>${c.v.map((x) => `<td>${two(x)}</td>`).join("")}<td class="${c.kept ? "good" : "bad"}">${c.share < 0 ? "got worse" : c.share > 1 ? "all of it" : `${Math.round(100 * c.share)} %`}</td></tr>`)
       .join("")}</table>`;
-  /** What a correction delivered, and what follows from it. */
+  /** What a correction delivered, as a calculation, and what follows from it. */
   function verdict(t) {
-    const [before, expected, real] = t.v;
-    const fell = real > before ? `<b class="bad">rose by ${two(real - before)}</b> instead` : `${before - real < 0.005 ? "did not" : `fell by ${two(before - real)}`}: <b class="${t.kept ? "good" : "bad"}">${t.share > 1 ? "all of it" : `${Math.round(100 * t.share)} %`}</b> came true`;
+    const [before, expected, real] = t.v.map((x) => minus(x.toFixed(3)));
+    const below = expected.startsWith("−") ? `(${expected})` : expected;
+    const share = t.share > 1 ? "more than 100 %" : `${minus(Math.round(100 * t.share))}\u00a0%`;
     const next = E.turns[E.turns.indexOf(t) + 1].who;
-    const so = t.kept
-      ? `That is more than a quarter, so the correction has helped. ${next === "policy" ? "π0.5 goes on." : "V is still too high, so the next one follows."}`
-      : next === "stop"
-        ? "That is less than a quarter, for the second time in a row: the corrections stop."
-        : "That is less than a quarter, so the correction has failed. If the next one fails too, the corrections stop.";
-    return `The hand is <b>${apart(t)}</b> from the predicted place. V should have fallen by ${two(before - expected)} and ${fell}. ${so}`;
+    const mark = `<b class="${t.kept ? "good" : "bad"}">`;
+    return [
+      ["came true", `<span class="fraction"><span>${before} − ${real}</span><span>${before} − ${below}</span></span> = ${mark}${share}</b>`, "real drop of V over predicted"],
+      ["so", t.kept ? `${mark}≥ 25 %</b> → it helped` : `${mark}&lt; 25 %</b> → it failed`, t.kept ? (next === "policy" ? "π0.5 goes on" : "V still above the limit: next one") : next === "stop" ? "twice in a row: stop" : "once more in a row, and it stops"],
+    ];
   }
-  /** What goes into a network or a search, and what comes out: names of networks in bold. */
-  const flow = (...parts) => `<p class="flow">${parts.map((x) => `<span>${x}</span>`).join("")}</p>`;
+  /** Lines of (what it is, the formula, what its letters mean). */
+  const formulas = (rows, kind = "") => `<dl class="formulas ${kind}">${rows.map(([name, formula, note]) => `<div><dt>${name}</dt><dd>${formula}</dd><dd>${note}</dd></div>`).join("")}</dl>`;
   const CAMERA = { agentview: "camera across the table", wrist: "wrist camera", "both cameras": "both cameras" };
   const VIEW = { agentview: "across the table", wrist: "on the wrist", "both cameras": "across the table, on the wrist" };
   const curve = '<canvas class="curve" aria-label="The value over the steps, and the alarm\'s threshold"></canvas>';
@@ -355,52 +356,39 @@ async function start() {
       const [at, limit] = [minus(is.toFixed(digits)), allowed.toFixed(digits)];
       const [before, expected, real] = t.v.map(two);
       const [ahead, after] = [leads(t.imagined.hand, 0, AHEAD), leads(E.parts.first.hand, t.from, t.to)];
-      const best = move(actionsOf(t)).words;
+      const next = (i) => `ŝ${sub(`t+${i}`)}`;
       $("who").textContent = "A small correction";
       $("count").textContent = `${E.fixes.indexOf(t) + 1} of ${E.fixes.length}`;
-      $("line").textContent = "π0.5 seems to be going wrong, so its next move is changed a little. No language model here: two learned networks and a search.";
-      set(
-        "see",
-        "V",
-        "how far is the robot from success?",
-        `<p class="say">V is a network that has learned from 200 earlier episodes of π0.5. It looks at the two camera pictures and the arm’s pose, and answers with one number: <b>−1</b> is success, <b>0</b> is about 100 steps away from it, <b>1</b> is never.</p>
-        <div class="reads">${views(t.row)}${flow("<b>V</b>", at)}</div>${curve}
-        <p class="here">The dotted line is the highest V still allowed. It falls with time: the later it is, the closer the robot should be. At step ${t.from} V is <b>${at}</b>, the mean of the last three steps, and only <b>${limit}</b> is allowed. The alarm rings.</p>`,
-      );
-      set(
-        "think",
-        "Planner",
-        "what else could the robot do?",
-        `<p class="say">The planner takes the ten moves that π0.5 wants to make next and changes them at random: a little more to the left, a little less down. It makes 256 such versions and keeps the best 26. Then it makes 256 new ones close to those, and so on for five rounds: 1,280 versions in all. Step 3 shows how a version is rated.</p>
-        ${flow("π0.5’s ten moves", "256 versions", "the best 26", "again, five rounds", "the winner")}${moves([["policy", "π0.5 wants to go", t.proposed]])}
-        <p class="here">Only where the hand goes and how it is turned may change. When it opens or closes stays π0.5’s decision.</p>`,
-      );
-      set(
-        "try",
-        "World model",
-        "what would each version lead to?",
-        `<p class="say">The world model is a second network. From the same 200 episodes it has learned what follows from a move. For every version it predicts the next ten steps, while the robot stands still. V rates each predicted step, and the version with the lowest sum wins.</p>
-        ${flow("now, and ten moves", "<b>World model</b>", "the next ten steps", "<b>V</b>", "a score")}${moves([["policy", "π0.5 wants to go", t.proposed], ["correction", "The winner goes", actionsOf(t)]])}
-        <p class="here">The prediction for the winner: after five steps the hand ${ahead.startsWith("stays") ? ahead : `has gone <b>${ahead}</b>`}, to where the <b class="gold">gold hand</b> is, and V has fallen from ${before} to <b>${expected}</b>. That is the promise.</p>`,
-      );
-      set(
-        "act",
-        "Action",
-        "does it come true?",
-        `<p class="say">The robot makes the first five moves of the winner. Then what was predicted is compared with what happened.</p>
-        <table class="versus"><tr><th></th><th class="is-ahead">predicted</th><th class="is-real">real</th></tr>
-        <tr><td>the hand goes</td><td>${ahead}</td><td class="then">${after}</td></tr>
-        <tr><td>V goes from ${before} to</td><td>${expected}</td><td class="then">${real}</td></tr></table>
-        <p class="here then">${verdict(t)}</p>`,
-      );
-      t.found = [`${at}, and only ${limit} is allowed`, "1,280 versions of π0.5’s next moves", `the winner goes ${best.replace(/, hand.*/, "")}`];
+      $("line").textContent = "Two trained networks, V and the world model, and a search.";
+      const { clientWidth } = $("wiring").parentElement;
+      $("wiring").innerHTML = wiring(clientWidth, { picture: `${DATA}${E.episode}_policy.webp`, row: t.row, rows: E.rows, at, limit, real, expected, share: t.share, kept: t.kept });
+      set("see", "V", "s → one number", formulas([
+        ["output", `V(s) = 1 − 2 · 0.993${sup("k")}`, "k steps left until success"],
+        ["reads", "−1 success · 0 about 100 steps · 1 never", ""],
+        ["alarm", `<b>${at}</b> &gt; <b>${limit}</b> = 1 / (1 + e${sup(`(${t.from} − 60) / 10`)})`, `V, mean of 3 steps &gt; limit at t = ${t.from}`],
+      ]) + curve);
+      set("think", "Planner", "CEM, the cross-entropy method: a search, nothing to train", formulas([
+        ["sample", `a = a${sub("π")} + D c, &ensp;c ~ N(μ, σ²)`, "256 versions, D: 13 directions"],
+        ["score", `J(a) = V(${next(1)}) + … + V(${next(10)})`, "from 3, the world model"],
+        ["refit", "μ, σ ← the 26 lowest J", "back to sample, 5 rounds"],
+        ["output", "a* = the lowest J of all 1,280", "only 5 of its 10 moves are made"],
+      ]) + moves([["policy", `in: a${sub("π")} goes`, t.proposed], ["correction", "out: a* goes", actionsOf(t)]]));
+      set("try", "World model", "s and a move → the next s", formulas([
+        ["one step", `${next(1)} = φ(s${sub("t")}, a${sub("t")})`, "s: pictures and arm, as 1,544 numbers"],
+        ["again", `${next(2)} = φ(${next(1)}, a${sub("t+1")}) → … → ${next(10)}`, "its output is its next input"],
+        ["for a*", `the hand: <b class="gold">${ahead}</b>`, "after 5 steps, gold in the scene"],
+        ["", `V(${next(5)}) = <b class="gold">${expected}</b>`, `now V = ${before}`],
+      ]));
+      set("act", "Action", "predicted → real", `<table class="versus"><tr><th></th><th class="is-ahead">predicted</th><th class="is-real">real</th></tr>
+        <tr><td>the hand, 5 steps</td><td>${ahead}</td><td class="then">${after}</td></tr>
+        <tr><td>V, now ${before}</td><td>${expected}</td><td class="then">${real}</td></tr></table>${formulas(verdict(t), "then")}`);
     },
     stop(t) {
       $("who").textContent = "Stop";
       $("count").textContent = `step ${E.stop}`;
       $("line").textContent = "Two corrections in a row have failed, so a small change is not enough here. The agent gets the arm exactly as it stands.";
       set("think", "What the corrections promised", "and what came true", promises());
-      set("act", "The rule", "", '<p class="rule">Every correction promises that V will fall. If less than a quarter of that comes true, it has failed. After two failures in a row there are no more corrections.</p>');
+      set("act", "The rule", "", formulas([["failed", "came true &lt; 25 %", "of the predicted drop of V"], ["stop", "failed twice in a row", "the agent takes over"]]));
     },
     agent(t) {
       const k = E.agent.indexOf(t);
@@ -496,37 +484,21 @@ async function start() {
     $("sentStep").textContent = `step ${Math.floor(n.step) + (t.who === "agent" ? E.stop : 0)}`;
   }
 
-  /** Of a correction's four steps only one is open; those before it say in a line what they found, those after it what they ask. */
-  function unfold(t, open) {
-    if (t.open === open && $("talk").dataset.open) return;
-    t.open = open;
-    $("talk").dataset.open = open;
-    BEATS.forEach((k, i) => {
-      const { root, note } = el[k];
-      root.classList.toggle("is-open", i === open);
-      root.firstElementChild.setAttribute("aria-expanded", i === open);
-      note.dataset.asks ??= note.textContent;
-      note.textContent = i < open ? t.found[i] : note.dataset.asks;
-      note.classList.toggle("is-found", i < open);
-    });
-  }
-  /** The steps of a correction can be opened by hand; the recording then waits there. */
-  function fold(on) {
-    delete $("talk").dataset.open;
-    for (const { root, note } of Object.values(el)) {
-      const head = root.firstElementChild;
-      root.classList.remove("is-open");
-      note.classList.remove("is-found");
-      delete note.dataset.asks;
-      for (const [name, value] of [["role", "button"], ["tabindex", "0"]]) on ? head.setAttribute(name, value) : head.removeAttribute(name);
-      if (!on) head.removeAttribute("aria-expanded");
+  /** Of a correction's four steps one is open below the diagram, and lit in it. */
+  function unfold(open, told) {
+    BEATS.forEach((k, i) => el[k].root.classList.toggle("is-open", i === open));
+    $("wiring").classList.toggle("is-told", told);
+    for (const g of $("wiring").querySelectorAll("[data-step]")) {
+      const step = +g.dataset.step;
+      g.classList.toggle("is-on", step === open);
+      g.classList.toggle("is-to-come", step > open);
     }
   }
-  function open(head) {
-    const k = BEATS.indexOf(head.parentElement.dataset.beat);
+  /** To a step of a correction, which then waits there to be read. */
+  function open(step) {
     const spans = T().beats.map((b) => b[1]);
     const upTo = (n) => spans.slice(0, n).reduce((sum, x) => sum + x, 0);
-    time = k === BEATS.length - 1 ? length(T()) : upTo(k) + 0.9 * spans[k];
+    time = step === BEATS.length - 1 ? length(T()) : upTo(step) + 0.9 * spans[step];
     toggle(false);
     panel(now()); // on a phone the stage, which draws the rest, can be out of view
   }
@@ -539,7 +511,7 @@ async function start() {
       el.see.root.hidden = t.who === "stop";
       el.try.root.hidden = t.who !== "correction";
       PANEL[t.who](t);
-      fold(t.who === "correction");
+      $("wiring").hidden = t.who !== "correction";
       draw();
       document.querySelectorAll("[data-turn]").forEach((x) => {
         x.classList.toggle("is-on", +x.dataset.turn === index);
@@ -566,19 +538,19 @@ async function start() {
       });
     } else if (t.who === "correction") {
       el.act.root.classList.toggle("is-told", n.beat === "rest");
-      unfold(t, Math.min(order, BEATS.length - 1));
+      unfold(Math.min(order, BEATS.length - 1), n.beat === "rest");
     }
     const canvas = $("talk").querySelector(".curve");
     if (canvas?.clientWidth) value(canvas, t.who === "correction" ? t.from : n.step);
     $("end").classList.toggle("is-on", index === E.turns.length - 1 && n.beat === "rest");
-    const cellNow = turnsEl.querySelector(".is-on");
-    cellNow?.style.setProperty("--p", `${(100 * Math.min(1, time / length(t))).toFixed(1)}%`);
+    turnsEl.querySelector(".is-on")?.style.setProperty("--p", `${(100 * Math.min(1, time / length(t))).toFixed(1)}%`);
+    playhead();
   }
 
   function value(canvas, step) {
     const { ctx, w, h } = fit(canvas);
     const X = (s) => 2 + ((w - 8) * s) / E.stop;
-    const Y = (v) => 6 + ((1.05 - v) / 1.35) * (h - 12);
+    const Y = (v) => 6 + ((1.4 - v) / 1.7) * (h - 12);
     const path = (array, until, colour, width, alpha, dash = []) => {
       ctx.strokeStyle = colour;
       ctx.globalAlpha = alpha;
@@ -596,7 +568,7 @@ async function start() {
     ctx.fillRect(0, Y(0), w, 1);
     ctx.fillStyle = "rgba(255,255,255,0.5)";
     ctx.fillText("0: about 100 steps from success", 2, Y(0) + 14);
-    ctx.fillText("highest allowed", 2, Y(E.threshold[0]) + 14);
+    ctx.fillText("limit", 2, Y(E.threshold[0]) - 4);
     ctx.fillStyle = "rgba(236,186,85,0.22)";
     for (const c of E.fixes) if (step >= c.from) ctx.fillRect(X(c.from), 0, X(Math.min(c.to, step)) - X(c.from) + 1, h);
     path(E.threshold, E.stop, "#fff", 1.3, 0.4, [2, 5]);
@@ -614,20 +586,61 @@ async function start() {
     const button = (t, i) => {
       const n = { correction: E.fixes, agent: E.agent }[t.who]?.indexOf(t) + 1;
       const about = { policy: `π0.5, steps ${t.from} to ${t.to}`, correction: `Small correction ${n}`, stop: "Stop", agent: `Round ${n}: ${t.outcome}` }[t.who];
-      const inside = { policy: "", correction: n, stop: "<i></i>", agent: `<b>${n}</b>${t.to > t.from ? "moves" : "looks"}` }[t.who];
-      return `<button type="button" data-turn="${i}" class="turn turn--${t.who}" style="--n:${t.to - t.from}" title="${escape(about)}" aria-label="${escape(about)}">${inside}</button>`;
+      const inside = { policy: "", correction: `<span>${n}</span>`, stop: "<i></i>", agent: `<b>${n}</b>${t.to > t.from ? "moves" : "looks"}` }[t.who];
+      return `<button type="button" data-turn="${i}" class="turn turn--${t.who}" style="--n:${t.who === "correction" ? 24 : t.to - t.from}" title="${escape(about)}" aria-label="${escape(about)}">${inside}</button>`;
     };
     const cut = E.turns.findIndex((t) => t.who === "stop");
     const group = (name, from, to, about) => `<div class="group group--${name}"><p>${about}</p><div class="group__turns">${E.turns.slice(from, to).map((t, i) => button(t, from + i)).join("")}</div></div>`;
     turnsEl.innerHTML =
+      '<i class="playhead" id="playhead" aria-hidden="true"></i>' +
       group("before", 0, cut, `π0.5 moves the arm <span class="gold">${many(E.fixes.length, "small correction")}</span>`) +
       group("stop", cut, cut + 1, "Stop") +
       group("agent", cut + 1, E.turns.length, `The agent takes over <span>${many(E.agent.length, "round")} of observation, reasoning, action</span>`);
   }
+  // it can be dragged like a film: the turn below the pointer, and how far into it
+  let drag = null;
+  function seek(e) {
+    let nearest = null;
+    for (const b of turnsEl.querySelectorAll("[data-turn]")) {
+      const r = b.getBoundingClientRect();
+      const off = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), 4 * Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+      if (!nearest || off < nearest.off) nearest = { off, r, turn: +b.dataset.turn };
+    }
+    index = nearest.turn;
+    time = length(T()) * Math.min(1, Math.max(0, (e.clientX - nearest.r.left) / nearest.r.width));
+    panel(now());
+  }
+  turnsEl.addEventListener("pointerdown", (e) => e.button === 0 && (drag = { x: e.clientX, moved: false }));
+  turnsEl.addEventListener("pointermove", (e) => {
+    if (!drag || (!drag.moved && Math.abs(e.clientX - drag.x) < 4)) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      toggle(false);
+      turnsEl.setPointerCapture(e.pointerId);
+      turnsEl.classList.add("is-dragged");
+    }
+    seek(e);
+  });
+  for (const end of ["pointerup", "pointercancel"])
+    turnsEl.addEventListener(end, () => {
+      turnsEl.classList.remove("is-dragged");
+      if (drag?.moved) setTimeout(() => (drag = null)); // after the click that follows
+      else drag = null;
+    });
   turnsEl.addEventListener("click", (e) => {
+    if (drag?.moved) return;
     const to = e.target.closest("[data-turn]");
     if (to) go(+to.dataset.turn);
   });
+  /** The white line on the rail: where the recording is. */
+  function playhead() {
+    const on = turnsEl.querySelector(".is-on");
+    if (!on) return;
+    const [a, r] = [turnsEl.getBoundingClientRect(), on.getBoundingClientRect()];
+    const line = $("playhead");
+    line.style.height = `${r.height + 10}px`;
+    line.style.transform = `translate(${(r.left - a.left + r.width * Math.min(1, time / length(T()))).toFixed(1)}px, ${(r.top - a.top - 5).toFixed(1)}px)`;
+  }
 
   /** To the start of a turn; while paused, to its end, with everything in view. */
   function go(i) {
@@ -658,13 +671,14 @@ async function start() {
   // a picture at its full size, or the text as the agent gets it
   const big = $("big");
   $("talk").addEventListener("keydown", (e) => {
-    if (!["Enter", " "].includes(e.key) || !e.target.matches("h3[role=button]")) return;
+    const step = e.target.closest?.("[data-step]");
+    if (!["Enter", " "].includes(e.key) || !step) return;
     e.preventDefault();
-    open(e.target);
+    open(+step.dataset.step);
   });
   $("talk").addEventListener("click", (e) => {
-    const head = e.target.closest("h3[role=button]");
-    if (head) return open(head);
+    const step = e.target.closest("[data-step]");
+    if (step) return open(+step.dataset.step);
     const pic = e.target.closest("[data-picture]");
     if (!pic && !e.target.closest(".raw")) return;
     big.querySelector("img").hidden = !pic;
@@ -682,6 +696,7 @@ async function start() {
   let playing = !reduced;
   function toggle(on) {
     playing = on;
+    if (on) $("paused").classList.remove("is-on");
     $("play").innerHTML = on ? ICON.pause : ICON.play;
     $("play").setAttribute("aria-label", on ? "Pause" : "Play");
   }
@@ -689,8 +704,29 @@ async function start() {
     if (!playing && time >= length(T())) index < E.turns.length - 1 ? ((index += 1), (time = 0)) : (index = time = 0);
     toggle(!playing);
   });
+  const SPEEDS = [0.5, 1, 2, 4];
+  let speed = 1;
+  $("speeds").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-speed]");
+    if (!b) return;
+    speed = SPEEDS[+b.dataset.speed];
+    $("speeds").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  });
+  // a click on the scene stops it and lets it go on; a drag still turns it
+  let down = null;
+  box.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+  box.addEventListener("click", (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    $("play").click();
+    $("paused").classList.toggle("is-on", !playing);
+    $("hint").classList.add("is-done");
+  });
   $("playground").addEventListener("keydown", (e) => {
     if (e.target.closest("pre, dialog")) return;
+    if (e.key === " " && !e.target.closest("button, [role=button]")) {
+      e.preventDefault();
+      $("play").click();
+    }
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
       go(index + (e.key === "ArrowRight" ? 1 : -1));
@@ -743,7 +779,7 @@ async function start() {
     look(0, 1);
   }
   stage.run((dt) => {
-    if (playing) advance(dt);
+    if (playing) advance(dt * speed);
     const n = now();
     room.pose(part().poses, n.step);
     panel(n);

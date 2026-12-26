@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="demo/showcase.css?v=1" />
-    <link rel="stylesheet" href="demo/demo.css?v=7" />
+    <link rel="stylesheet" href="demo/demo.css?v=8" />
     <script type="importmap">
       {
         "imports": {
@@ -147,12 +147,31 @@
           <h2>Inside a small correction, and inside the agent</h2>
           <p class="part__line">π0.5 has the arm first. When it goes astray, small corrections try to help. When they stop helping, the agent takes over. Three rescues, step by step.</p>
           <h3 class="gold">A small correction <span>changes π0.5&rsquo;s next move a little. It is calculated, after <a href="https://arxiv.org/abs/2610.19579">Back on Track</a></span></h3>
-          <ol class="loop loop--four">
-            <li><b>V, the value</b>a network that looks at the camera pictures and says how far the robot is from success. If that is too far for the time spent, an alarm rings</li>
-            <li><b>Planner</b>takes the moves that π0.5 wants to make next, and makes 1,280 slightly different versions of them</li>
-            <li><b>World model</b>a network that predicts what each version would lead to, while the robot stands still. V rates the predictions, and the best version wins</li>
-            <li><b>Action</b>the robot makes five steps of the winner. Did the prediction come true? If it did, π0.5 goes on; after two failures in a row, the agent takes over</li>
-          </ol>
+          <div class="parts">
+            <p class="parts__when"><b>Before</b> trained once for each task, on 200 episodes of π0.5</p>
+            <table>
+              <tr><th></th><th>learns from</th><th>trained until</th><th>then: in → out</th></tr>
+              <tr>
+                <th scope="row">V<small>the value, five networks</small></th>
+                <td data-of="learns from">s<sub>t</sub>, s<sub>t+1</sub>, and whether the episode succeeded</td>
+                <td data-of="trained until">V(s<sub>t</sub>) = (1 − γ) + γ min{ℓ, V(s<sub>t+1</sub>)}</td>
+                <td data-of="in → out"><b>s → V(s) = 1 − 2γ<sup>k</sup></b></td>
+              </tr>
+              <tr>
+                <th scope="row">World model<small>φ, one network</small></th>
+                <td data-of="learns from">s<sub>t</sub>, a<sub>t</sub>, s<sub>t+1</sub></td>
+                <td data-of="trained until">‖φ(s<sub>t</sub>, a<sub>t</sub>) − s<sub>t+1</sub>‖² is smallest</td>
+                <td data-of="in → out"><b>s<sub>t</sub>, a<sub>t</sub> → ŝ<sub>t+1</sub></b></td>
+              </tr>
+              <tr>
+                <th scope="row">Planner<small>CEM, a search</small></th>
+                <td colspan="2">not trained: for each correction it tries 1,280 versions with φ and V</td>
+                <td data-of="in → out"><b>s<sub>t</sub>, a<sub>π</sub> → a*</b></td>
+              </tr>
+            </table>
+            <p class="parts__letters"><b>s</b> two camera pictures and the arm&rsquo;s pose <b>a</b> one move of the hand, 7 numbers <b>k</b> steps left until success <b>γ</b> 0.993 <b>ℓ</b> −1 at success, else 1 <b>a<sub>π</sub></b> what π0.5 wants to do</p>
+            <p class="parts__when"><b>During</b> the alarm rings, and the three work together: the diagram beside the robot below</p>
+          </div>
           <h3 class="blue">The agent <span>reasons and uses tools, as in <a href="https://arxiv.org/abs/2210.03629">ReAct</a></span></h3>
           <ol class="loop">
             <li><b>Observation</b>what the environment gives it: pictures from two cameras, and what its last action brought back</li>
@@ -178,26 +197,28 @@
               <p><b id="sentTo">To the arm</b><span id="sentStep"></span></p>
               <dl></dl>
             </div>
-            <p class="hint" id="hint">Drag to look around</p>
+            <span class="paused" id="paused" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg></span>
+            <p class="hint" id="hint">Click to pause, drag to look around</p>
           </div>
 
           <div class="talk" id="talk">
             <p class="talk__who"><b id="who"></b><span id="count"></span></p>
             <p class="talk__line" id="line"></p>
+            <div class="wiring" id="wiring" hidden></div>
             <section class="beat" data-beat="see">
-              <h3><span></span><em></em></h3>
+              <h3 data-number="1"><span></span><em></em></h3>
               <div class="beat__in"></div>
             </section>
             <section class="beat" data-beat="think">
-              <h3><span></span><em></em></h3>
+              <h3 data-number="2"><span></span><em></em></h3>
               <div class="beat__in"></div>
             </section>
             <section class="beat" data-beat="try" hidden>
-              <h3><span></span><em></em></h3>
+              <h3 data-number="3"><span></span><em></em></h3>
               <div class="beat__in"></div>
             </section>
             <section class="beat" data-beat="act">
-              <h3><span></span><em></em></h3>
+              <h3 data-number="4"><span></span><em></em></h3>
               <div class="beat__in"></div>
             </section>
           </div>
@@ -207,6 +228,7 @@
               <button type="button" class="btn btn--round" id="play" aria-label="Pause"></button>
               <button type="button" class="btn btn--step" id="prev" aria-label="Back"><svg viewBox="0 0 16 16"><path d="M10.6 2.6 5.2 8l5.4 5.4" /></svg></button>
               <button type="button" class="btn btn--step" id="next" aria-label="On"><svg viewBox="0 0 16 16"><path d="M5.4 2.6 10.8 8l-5.4 5.4" /></svg></button>
+              <div class="speeds" id="speeds" role="group" aria-label="Speed"><button type="button" data-speed="0" aria-pressed="false">½×</button><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button><button type="button" data-speed="3" aria-pressed="false">4×</button></div>
             </div>
             <div class="rail__turns" id="turns"></div>
           </div>
@@ -284,6 +306,6 @@
       </footer>
     </div>
     <script type="module" src="demo/compare.js?v=1"></script>
-    <script type="module" src="demo/app.js?v=7"></script>
+    <script type="module" src="demo/app.js?v=8"></script>
   </body>
 </html>

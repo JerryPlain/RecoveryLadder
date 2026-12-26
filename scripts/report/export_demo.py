@@ -171,7 +171,7 @@ def before(data, stop):
         turn = {"who": "correction" if at in fixes else "policy", "from": at, "to": end}
         if at in fixes:
             _, expected, found, share, _ = fixes[at]                       # the value before it, after it in the world model, and in truth
-            turn.update(v=[round(float(x), 2) for x in (values[at], expected, found)], share=round(float(share), 2), kept=bool(share >= 0.25))
+            turn.update(v=[round(float(x), 3) for x in (values[at], expected, found)], share=round(float(share), 2), kept=bool(share >= 0.25))
         turns.append(turn)
         at = end
     return turns

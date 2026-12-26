@@ -450,106 +450,185 @@
   font-weight: 600;
   color: var(--ink);
 }
-/* a correction's four steps: one is open, the others are a line each */
+/* a correction: the diagram of its parts, and below it the step that is lit there */
+.wiring {
+  flex: none;
+  margin: 4px 0 14px;
+}
+.wiring[hidden] {
+  display: none;
+}
+.wiring > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.wiring text {
+  font-size: 15px;
+  fill: var(--ink);
+}
+.wiring .title {
+  font-size: 16px;
+  font-weight: 620;
+}
+.wiring .small {
+  font-size: 13px;
+  fill: var(--muted);
+}
+.wiring .letter {
+  font-size: 14.5px;
+}
+.wiring .low {
+  font-size: 0.74em;
+}
+.wiring .big {
+  font-size: var(--text);
+  font-weight: 620;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.wiring .ahead {
+  fill: var(--gold);
+}
+.wiring rect {
+  fill: #1c2632;
+  stroke: rgb(255 255 255 / 0.22);
+  transition: stroke 0.3s;
+}
+.wiring .wire,
+.wiring .tip {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.4);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.3s;
+}
+.wiring circle {
+  fill: #3b4552;
+  transition: fill 0.3s;
+}
+.wiring .number {
+  font-size: 13px;
+  font-weight: 620;
+}
+.wiring .alarm .pill {
+  fill: rgb(236 186 85 / 0.2);
+  stroke: var(--gold);
+}
+.wiring .kept .pill {
+  fill: rgb(120 200 140 / 0.18);
+  stroke: var(--good);
+}
+.wiring .broken .pill {
+  fill: rgb(240 131 148 / 0.18);
+  stroke: var(--other);
+}
+.wiring [data-step] {
+  opacity: 0.72;
+  cursor: pointer;
+  transition: opacity 0.35s;
+}
+.wiring [data-step].is-to-come {
+  opacity: 0.42;
+}
+.wiring [data-step].is-on,
+.wiring [data-step]:hover {
+  opacity: 1;
+}
+.wiring .is-on > rect,
+.wiring .is-on .wire,
+.wiring .is-on .tip {
+  stroke: var(--sky);
+}
+.wiring .is-on .wire {
+  stroke-dasharray: 6 5;
+  animation: along 0.9s linear infinite;
+}
+.wiring .is-on circle {
+  fill: var(--sky);
+}
+.wiring .is-on .number {
+  fill: #10161f;
+}
+.wiring .told {
+  transition: opacity 0.4s;
+}
+.wiring:not(.is-told) .told {
+  opacity: 0;
+}
+@keyframes along {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wiring .is-on .wire {
+    animation: none;
+  }
+}
 [data-who="correction"] .beat {
   flex: 0 0 auto;
-  padding: 11px 0;
 }
-[data-who="correction"] .beat h3 {
-  margin: 0;
-  cursor: pointer;
+[data-who="correction"] .beat:not(.is-open) {
+  display: none;
 }
-[data-who="correction"] .beat h3::after {
-  content: "";
-  align-self: center;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin: -4px 4px 0 auto;
-  border: solid var(--muted);
-  border-width: 0 1.6px 1.6px 0;
-  transform: rotate(45deg);
-}
-[data-who="correction"] .beat h3:hover,
-[data-who="correction"] .beat h3:hover em {
-  color: var(--ink);
-}
-[data-who="correction"] .beat.is-open h3 {
-  margin-bottom: 9px;
-  color: var(--ink);
-}
-[data-who="correction"] .beat.is-open h3::after {
-  margin-top: 3px;
-  transform: rotate(225deg);
-}
-[data-who="correction"] .beat:not(.is-open) .beat__in {
+[data-who="correction"] .beat::before {
   display: none;
 }
 [data-who="correction"] .beat__in {
-  gap: 11px;
+  gap: 10px;
 }
-.beat h3 .is-found {
-  color: var(--gold);
+[data-who="correction"] .beat h3::before {
+  content: attr(data-number);
 }
-.talk .here {
-  font-size: 16.5px;
-  line-height: 1.42;
-  color: var(--ink);
-  text-wrap: pretty;
+/* a formula a line: what it is, the formula, what its letters mean */
+.formulas {
+  margin: 0;
 }
-.here b {
-  font-weight: 620;
+.formulas div {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 3.5px 0;
 }
-.here .gold {
-  color: var(--gold);
-}
-.reads {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.reads .flow span:last-child {
-  font-size: 21px;
-  font-weight: 620;
-}
-/* what goes into a network or a search, and what comes out of it */
-.flow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 26px;
+.formulas dt,
+.formulas dd:last-child {
+  margin: 0;
   font-size: 14.5px;
-  line-height: 1.2;
-  color: var(--ink);
-}
-.flow span {
-  position: relative;
-  white-space: nowrap;
-}
-.flow span:not(:last-child)::after,
-.reads .flow::before {
-  content: "→";
-  position: absolute;
-  right: -20px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 14.5px;
-  font-weight: 400;
   color: var(--muted);
 }
-.reads .flow::before {
-  right: auto;
-  left: -20px;
+.formulas dd {
+  margin: 0;
+  font-size: 17.5px;
+  line-height: 1.35;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
 }
-.reads .flow {
-  position: relative;
-  margin-left: 14px;
+.formulas dd:last-child {
+  text-align: right;
 }
-.flow b {
-  padding: 3px 9px 4px;
-  border-radius: 7px;
-  background: rgb(255 255 255 / 0.11);
+.formulas b {
   font-weight: 620;
+}
+.formulas .gold {
+  color: var(--gold);
+}
+.fraction {
+  display: inline-grid;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1.3;
+}
+.fraction :first-child {
+  padding: 0 4px;
+  border-bottom: 1px solid var(--muted);
+}
+sub,
+sup {
+  font-size: 0.7em;
+  line-height: 0;
 }
 .talk .thought {
   margin: 0;
@@ -827,7 +906,7 @@
 .then {
   transition: opacity 0.4s;
 }
-.beat:not(.is-told) > .beat__in .then {
+.beat:not(.is-told) > .beat__in .then.then {
   opacity: 0;
 }
 
@@ -860,12 +939,15 @@
 .rail__turns {
   display: flex;
   gap: 18px;
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
 }
 .group {
   min-width: 0;
 }
 .group--before {
-  flex: 0 1 31%;
+  flex: 0 1 32%;
 }
 .group--agent {
   flex: 1 1 0;
@@ -891,6 +973,17 @@
 }
 .group--agent p {
   color: var(--ours);
+}
+.playhead {
+  position: absolute;
+  left: -1.5px;
+  top: 0;
+  z-index: 2;
+  width: 3px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgb(10 15 22 / 0.65);
+  pointer-events: none;
 }
 .group__turns {
   display: flex;
@@ -926,8 +1019,14 @@
   flex: var(--n) 1 0;
   border-radius: 2px;
 }
+.is-dragged,
+.is-dragged .turn {
+  cursor: grabbing;
+}
+/* V, planner, world model and action are the quarters of a correction */
 .turn--correction {
   --c: 236 186 85;
+  position: relative;
   min-width: 17px;
   background: rgb(var(--c) / 0.42);
   color: #fff;
@@ -947,7 +1046,7 @@
   flex-direction: column;
   gap: 1px;
   max-width: 84px;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.1;
 }
 .turn--agent b {
@@ -962,6 +1061,54 @@
 }
 .turn:hover {
   background: rgb(var(--c) / 0.5);
+}
+.speeds {
+  display: flex;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+}
+.speeds button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.speeds button:hover {
+  color: var(--ink);
+}
+.speeds [aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.17);
+  color: var(--ink);
+}
+.paused {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: -38px;
+  border-radius: 50%;
+  background: rgb(10 15 22 / 0.62);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.paused.is-on {
+  opacity: 1;
+}
+.paused svg {
+  width: 30px;
+  height: 30px;
+  fill: #fff;
 }
 .turn.is-on {
   background: linear-gradient(90deg, rgb(var(--c)) var(--p, 0%), rgb(var(--c) / 0.6) 0);
@@ -1266,7 +1413,74 @@
 #turns-of-the-agent .blue {
   color: var(--ours);
 }
-/* the steps of a correction and of the agent, said once before they are played */
+/* what is trained before a correction can be made, and on what */
+.parts {
+  margin-top: 12px;
+}
+.parts p {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+.parts__when b {
+  margin-right: 0.5em;
+  font-size: 19px;
+  font-weight: 620;
+  color: var(--ink);
+}
+.parts table {
+  width: 100%;
+  margin: 10px 0 12px;
+  border-collapse: collapse;
+  font-size: 17.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.parts tr:first-child th {
+  padding: 0 24px 6px 0;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--muted);
+}
+.parts td,
+.parts [scope="row"] {
+  padding: 9px 24px 9px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+.parts [scope="row"] {
+  font-size: 19px;
+  font-weight: 620;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.parts small {
+  margin-left: 10px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.parts td b {
+  font-weight: 620;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.parts .parts__letters {
+  margin-bottom: 12px;
+  font-size: 15.5px;
+  color: var(--muted);
+}
+.parts__letters b {
+  margin: 0 0.25em 0 1.1em;
+  font-weight: 620;
+  color: var(--ink);
+}
+.parts__letters b:first-child {
+  margin-left: 0;
+}
+/* the steps of the agent, said once before they are played */
 .loop {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1275,9 +1489,6 @@
   padding: 0;
   list-style: none;
   counter-reset: step;
-}
-.loop--four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .loop li {
   position: relative;
@@ -1306,14 +1517,17 @@
 
 /* a low window: the same three beats, a little closer together */
 @media (max-height: 980px) and (min-width: 1181px) {
-  [data-who="correction"] .curve {
-    height: 76px;
+  .wiring {
+    margin-bottom: 8px;
   }
-  [data-who="correction"] .beat {
-    padding: 9px 0;
+  [data-who="correction"] .curve {
+    height: 66px;
   }
   [data-who="correction"] .beat__in {
-    gap: 9px;
+    gap: 7px;
+  }
+  .formulas div {
+    padding: 2px 0;
   }
   .beat {
     padding: 10px 0 11px;
@@ -1339,6 +1553,21 @@
     height: 31px;
   }
 }
+@media (max-height: 820px) and (min-width: 1181px) {
+  .wiring {
+    margin: 0 0 4px;
+  }
+  .formulas div {
+    padding: 0.5px 0;
+  }
+  .moves {
+    gap: 1px 12px;
+    margin-top: 0;
+  }
+  .moves i {
+    height: 5px;
+  }
+}
 @media (max-width: 1180px) {
   .row__head {
     grid-template-columns: auto minmax(0, 1fr);
@@ -1352,9 +1581,6 @@
   }
   .rate i {
     display: none;
-  }
-  .loop--four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .play {
     grid-template-columns: minmax(0, 1fr);
@@ -1401,6 +1627,33 @@
   }
   .loop.loop {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .formulas div {
+    grid-template-columns: 62px minmax(0, 1fr);
+    padding: 5px 0;
+  }
+  .formulas dd:last-child {
+    grid-column: 2;
+    text-align: left;
+  }
+  .parts tr {
+    display: block;
+    padding: 9px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .parts tr:first-child {
+    display: none;
+  }
+  .parts td,
+  .parts [scope="row"] {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+  .parts td[data-of]::before {
+    content: attr(data-of) ": ";
+    font-size: 15px;
+    color: var(--muted);
   }
   .group--agent p {
     flex-wrap: wrap;
