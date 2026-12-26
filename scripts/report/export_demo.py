@@ -12,7 +12,7 @@ what whoever had the arm was shown, asked for and was told.
     <episode>_policy.webp         the two pictures of each of the policy's turns, one turn below the other
     <episode>/<n>.webp            the agent's pictures
 
-captions.json says in a line what each turn of the agent does; those lines are ours. Runs with LIBERO's Python (MUJOCO_GL=osmesa without a GPU).
+captions.json says of each turn of the agent why it does what it does, read off its code, and what comes of it; those lines are ours. Runs with LIBERO's Python (MUJOCO_GL=osmesa without a GPU).
 """
 import argparse
 import gzip
@@ -249,7 +249,7 @@ def main():
         for file in sorted((storyboard.REPO / "results" / "moments" / f"{episode}_pictures").iterdir()):
             Image.open(file).save(OUT / episode / f"{int(file.name[:3])}.webp", quality=84, method=6)
         assert len(captions[episode]) == len(about["turns"])
-        entry["turns"] = turns + [{"who": "agent", "caption": line, **numbered(turn)} for line, turn in zip(captions[episode], about["turns"])]
+        entry["turns"] = turns + [{"who": "agent", **ours, **numbered(turn)} for ours, turn in zip(captions[episode], about["turns"])]
         about_all.append(entry)
         print(episode, len(turns), "turns before the stop,", len(about["turns"]), "of the agent")
     compare(bodies)

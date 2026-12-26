@@ -1,5 +1,5 @@
-// RecoveryLadder: one failing episode, turn by turn. Whoever has the arm (the policy, a small correction,
-// the agent) reads what the environment gives it, answers, and the environment acts and reports back.
+// RecoveryLadder: one failing episode, turn by turn. Whoever has the arm (the policy, a small correction, the agent)
+// gets an observation, decides, and acts; what the environment gives back is its next observation.
 // Everything is recorded; demo/data is written by scripts/report/export_demo.py.
 import * as THREE from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -10,7 +10,8 @@ import { bytes, createStage, fail, fit, reduced } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
 const RATE = { policy: 26, correction: 7, agent: 34 }; // steps per second
-const REST = { read: 1.1, search: 1.1, free: 0.5, verdict: 1.1, stop: 2.6, turn: 0.7, end: 4 }; // seconds
+const REST = { see: 1.6, think: 2.2, search: 1.1, free: 0.5, verdict: 1.1, stop: 2.6, turn: 0.7, end: 4 }; // seconds
+const BEATS = ["see", "think", "act"];
 const NUMBERS = ["fwd", "left", "up", "roll", "pitch", "yaw", "close"]; // what a plus means, seen from the robot
 const WAYS = [["back", "forward"], ["right", "left"], ["down", "up"]];
 const COLOUR = { seen: 0xecba55, asked: 0x6fabec, bad: 0xf08394 };
@@ -62,7 +63,7 @@ async function start() {
   function beats(t) {
     if (t.who === "policy") return [["act", (t.to - t.from) / RATE.policy]];
     if (t.who === "stop") return [["act", REST.stop]];
-    if (t.who === "correction") return [["read", 0.5], ["write", REST.search], ["act", (t.to - t.from) / RATE.correction], ["rest", REST.verdict]];
+    if (t.who === "correction") return [["see", 0.5], ["think", REST.search], ["act", (t.to - t.from) / RATE.correction], ["rest", REST.verdict]];
     let at = t.from;
     const lines = t.code.split("\n").length;
     const calls = t.calls.map((c, k) => {
@@ -70,7 +71,7 @@ async function start() {
       c.to = at += c.steps;
       return ["act", c.steps ? Math.max(0.5, c.steps / RATE.agent) + 0.3 : REST.free, k];
     });
-    return [["read", REST.read], ["write", 0.5 + 0.13 * lines], ...calls, ["rest", REST.turn]];
+    return [["see", REST.see], ["think", REST.think], ["write", 0.5 + 0.13 * lines], ...calls, ["rest", REST.turn]];
   }
   const length = (t) => t.beats.reduce((sum, b) => sum + b[1], 0);
 
@@ -209,9 +210,9 @@ async function start() {
     }
   }
 
-  // ---------------------------------------------------------------- the panel: reads, writes, acts
+  // ---------------------------------------------------------------- the panel: observation, reasoning, action
   const el = Object.fromEntries(
-    ["read", "write", "act"].map((k) => {
+    BEATS.map((k) => {
       const root = document.querySelector(`[data-beat="${k}"]`);
       return [k, { root, title: root.querySelector("h3 span"), note: root.querySelector("h3 em"), in: root.querySelector(".beat__in") }];
     }),
@@ -222,10 +223,11 @@ async function start() {
   const many = (n, word) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
   const paint = (code) =>
     escape(code).replace(/('[^']*')|(robot\.\w+)|\b(for|in|if|print)\b/g, (m, text, robot, word) => (text ? `<q>${m}</q>` : robot ? `<b>${m}</b>` : word ? `<i>${m}</i>` : m)).replace(/,(?=\S)/g, ",<wbr>");
-  const picture = (n, about) => `<button type="button" class="pic" data-picture="${n}" data-about="${escape(about)}"><img src="${DATA}${E.episode}/${n}.webp" alt="${escape(about)}" /></button>`;
+  const picture = (n, about, name = "") =>
+    `<button type="button" class="pic" data-picture="${n}" data-about="${escape(about)}"><img src="${DATA}${E.episode}/${n}.webp" alt="${escape(about)}" />${name && `<span>${name}</span>`}</button>`;
   const views = (row) => {
     const at = `background-image:url(${DATA}${E.episode}_policy.webp);background-size:200% ${E.rows * 100}%;background-position-y:${E.rows > 1 ? (100 * row) / (E.rows - 1) : 0}%`;
-    return `<div class="pics"><i class="view" role="img" aria-label="The camera across the table" style="${at};background-position-x:0"></i><i class="view" role="img" aria-label="The camera on the wrist" style="${at};background-position-x:100%"></i></div>`;
+    return `<div class="pics"><i class="view" role="img" aria-label="The camera across the table" style="${at};background-position-x:0"><span>across the table</span></i><i class="view" role="img" aria-label="The camera on the wrist" style="${at};background-position-x:100%"><span>on the wrist</span></i></div>`;
   };
   /** Several steps' actions as one move: how far back or forward, right or left, down or up, and what the hand does. */
   function move(actions) {
@@ -266,53 +268,110 @@ async function start() {
         return `<tr class="${mine ? "is-mine" : ""}"><td>step ${c.from}</td><td>${c.promised.toFixed(2)}</td><td class="then ${c.kept ? "good" : "bad"}">${minus(c.delivered.toFixed(2))}</td><td class="then ${c.kept ? "good" : "bad"}">${c.kept ? "kept" : "broken"}</td></tr>`;
       })
       .join("")}</table>`;
+  const CAMERA = { agentview: "camera across the table", wrist: "wrist camera", "both cameras": "both cameras" };
+  const VIEW = { agentview: "across the table", wrist: "on the wrist", "both cameras": "across the table, on the wrist" };
   const curve = '<canvas class="curve" aria-label="The value over the steps, and the alarm\'s threshold"></canvas>';
 
   const PANEL = {
     policy(t) {
       const asked = E.turns.filter((x) => x.who === "policy");
       $("who").textContent = "π0.5, the frozen policy";
-      $("count").textContent = `turn ${asked.indexOf(t) + 1} of ${asked.length}`;
+      $("count").textContent = `${asked.indexOf(t) + 1} of ${asked.length}`;
       $("line").textContent = "Two pictures in, the next five moves out, four times a second.";
-      set("read", "Reads", "two pictures, the arm’s pose, the task", views(t.row));
-      set("write", "Answers", "where the hand goes in the next five steps", moves([["policy", "It wants to go", actionsOf(t)]]));
-      set("act", "Acts", `${many(t.to - t.from, "step")}, while a small network watches`, `${curve}<p class="small">Blue: how far from success the robot seems. Above the dotted line, a correction starts.</p>`);
+      set("see", "Observation", "two pictures, the arm’s pose, the task", views(t.row));
+      set("think", "Reasoning", "none: a network turns the pictures straight into moves", "");
+      set("act", "Action", many(t.to - t.from, "step"), `${moves([["policy", "It goes", actionsOf(t)]])}${curve}<p class="small">Blue: how far from success the robot seems. Above the dotted line, a correction starts.</p>`);
     },
     correction(t) {
       const k = E.fixes.indexOf(t);
       $("who").textContent = "A small correction";
       $("count").textContent = `${k + 1} of ${E.fixes.length}`;
       $("line").textContent = t.kept ? "The alarm rang. Five changed steps, and it got better, as promised." : k && !E.fixes[k - 1].kept ? "Again it promised to get better, and did not deliver." : "It promised to get better, and did not deliver.";
-      set("read", "Reads", "the same pictures, and π0.5’s next moves", views(t.row));
-      set("write", "Changes the move", "the best of 1,280, tried out in a learned model first", moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "Changed to", actionsOf(t)]]));
-      set("act", "Acts", "five steps, then it checks the promise", `${promises(t)}<p class="small">How much closer to success a correction should bring the robot, and how much it did.</p>`);
+      set("see", "Observation", "the same pictures, and π0.5’s next moves", views(t.row));
+      set("think", "Reasoning", "a search: it tries 1,280 changes in a learned model", moves([["policy", "π0.5 wanted to go", t.proposed], ["correction", "The best change", actionsOf(t)]]));
+      set("act", "Action", "five steps, then it checks the promise", `${promises(t)}<p class="small">How much closer to success a correction should bring the robot, and how much it did.</p>`);
     },
     stop(t) {
       $("who").textContent = "Stop";
       $("count").textContent = `step ${E.stop}`;
       $("line").textContent = "Two broken promises in a row: small corrections are over. The agent gets the arm exactly as it stands.";
-      set("write", "The record", "", promises(t));
+      set("think", "The record", "", promises(t));
       set("act", "The rule", "", '<p class="rule">A promise is broken when less than a quarter of it was delivered.</p>');
     },
     agent(t) {
       const k = E.agent.indexOf(t);
+      const before = E.agent[k - 1];
       $("who").textContent = "The agent";
-      $("count").textContent = `turn ${k + 1} of ${E.agent.length}`;
-      $("line").textContent = t.caption;
-      const pictures = t.read.pictures.map((n, i) => picture(n, k ? `What it asked to see: picture ${n}` : ["The camera across the table, at the stop", "The camera on the wrist, at the stop"][i]));
-      set("read", "Reads", k ? "what its last code brought back" : "the rules, the task, two pictures", `${pictures.length ? `<div class="pics">${pictures.join("")}</div>` : ""}<pre class="told${pictures.length ? "" : " is-alone"}" tabindex="0">${escape(t.read.text)}</pre>`);
-      set("write", "Writes", `${many(t.tokens[1], "token")}, ${t.thought} seconds`, `<pre class="code" tabindex="0">${paint(t.code).split("\n").map((line) => `<span>${line || " "}</span>`).join("")}</pre>`);
+      $("count").textContent = `round ${k + 1} of ${E.agent.length}`;
+      $("line").textContent = "";
+      const pictures = t.read.pictures.map((n, i) => {
+        const [camera, how] = before ? before.calls.find((c) => c.picture === n).asked : [["agentview", "wrist"][i], "at the stop"];
+        return picture(n, `What it sees: ${CAMERA[camera]}${how && `, ${how}`}`, VIEW[camera]);
+      });
+      const told = (before ? found(before.calls) : card(t.read.text)).map(([what, back, more, good]) => `<li>${what} <b class="${good ?? ""}">${minus(back)}</b>${more ? ` ${minus(more)}` : ""}</li>`);
+      set("see", "Observation", before ? `what round ${k} brought back` : "the task, and two pictures", `<div class="seen">${pictures.length ? `<div class="pics">${pictures.join("")}</div>` : ""}<ul>${told.join("")}<li><button type="button" class="raw">the exact text</button></li></ul></div>`);
+      set("think", "Reasoning", "in our words: its written thinking is switched off", `<p class="thought">${t.reasoning}</p>`);
       const moved = t.to - t.from;
-      set("act", "Acts", moved ? many(moved, "step") : "nothing moves", `<table class="calls"><tr><th>it calls</th><th></th><th>and gets back</th><th>steps</th></tr>${t.calls.map(row).join("")}</table>`);
+      set("act", "Action", moved ? `it writes code, the code uses the tools; ${many(moved, "step")}` : "it writes code, the code uses the tools", `<pre class="code" tabindex="0">${paint(t.code).split("\n").map((line) => `<span>${line || " "}</span>`).join("")}</pre><table class="calls"><tr><th>tool</th><th>what it does</th><th>next observation</th><th>steps</th></tr>${t.calls.map(row).join("")}</table>`);
     },
   };
+
+  // ---------------------------------------------------------------- the agent's calls in plain words
+  const mood = (c) => (c.answer?.[2] < 0 ? "bad" : c.answer?.[2] > 0 && ["goto", "gripper", "home"].includes(c.name) ? "good" : "");
+  const unprinted = (c) => c.answer?.[1] === "not printed";
+  const dry = (c) => c.asked[1].includes("dry run");
+  const thing = (c) => (/^(pixel|outline)/.test(c.asked[0]) ? c.asked[0] : `the ${c.asked[0]}`);
+  /** The hand's pose as said in a call, "0.406, -0.070, 0.140" and "pitch 30°, yaw -90°, …, hand open": where to, and how it is held. */
+  function pose([where, how]) {
+    const by = where.match(/^by ([xyz]) ([+-][\d.]+)$/);
+    if (by) return `${+(100 * Math.abs(by[2])).toFixed(1)} cm ${WAYS["xyz".indexOf(by[1])][+(by[2] > 0)]}`;
+    const pitch = how.match(/pitch (\d+)°/)?.[1];
+    return `to ${where}${pitch ? `, ${{ 0: "level", 90: "pointing down" }[pitch] ?? `tilted ${pitch}°`}` : ""}`;
+  }
+  /** What a call does, and the detail below it. */
+  const DOES = {
+    task: () => ["reads the task", ""],
+    state: () => ["reads the arm’s state", ""],
+    look: (c) => ["takes a picture", [c.asked[0] === "both cameras" ? "both cameras" : VIEW[c.asked[0]], c.asked[1]].filter(Boolean).join(", ")],
+    find: (c) => (c.asked[0].startsWith("pixel") ? ["outlines what is there", `${c.asked[0]}, ${VIEW[c.asked[1]]}`] : [`looks for “${c.asked[0]}”`, `in the picture ${VIEW[c.asked[1]]}`]),
+    measure: (c) => [`measures ${thing(c)}`, c.asked[1]],
+    to_world: (c) => [c.times ? `turns ${c.times} pixels into places` : "turns a pixel into a place", `in the picture ${VIEW[c.asked[1]]}`],
+    goto: (c) => (dry(c) ? [`checks ${c.times ? `${c.times} poses` : "a pose"}, nothing moves`, c.times ? "" : pose(c.asked)] : [`moves the ${c.asked[1].includes("hand open") ? "open " : ""}hand`, pose(c.asked)]),
+    gripper: (c) => [`${c.asked[0]}s the hand`, ""],
+    home: () => ["moves back to the start", ""],
+  };
+  /** What comes back from a call, and the detail below it. */
+  function back(c) {
+    if (unprinted(c)) return ["kept for the next line", ""];
+    const [answer, detail] = c.answer;
+    if (c.name === "find") return [answer, ""];
+    if (c.times) return [dry(c) ? "can all be reached" : `${c.times} places`, ""];
+    return [answer, dry(c) ? "" : detail];
+  }
   function row(c) {
-    const [what, small] = c.times ? [`${c.times} ${c.name === "goto" ? "poses" : "pixels"}`, c.name === "goto" ? "dry run" : c.asked[1]] : c.asked;
-    const [answer, detail, good] = c.answer ?? ["", "", 0];
-    const back = c.picture
-      ? picture(c.picture, `robot.look: ${c.asked.filter(Boolean).join(", ")}`)
-      : `${minus(c.times ? (c.name === "goto" ? "all can be reached" : `${c.times} places, in metres`) : answer)}${detail ? `<small>${minus(detail)}</small>` : ""}`;
-    return `<tr><td><code>${c.name}</code></td><td>${minus(what)}${small ? `<small>${minus(small)}</small>` : ""}</td><td class="back ${good > 0 ? "good" : good < 0 ? "bad" : ""}">${back}</td><td>${c.steps || ""}</td></tr>`;
+    const [does, how] = DOES[c.name](c);
+    const [answer, detail] = c.picture ? [picture(c.picture, `What it sees: ${DOES.look(c)[1]}`), ""] : back(c).map(minus);
+    const below = (text) => (text ? `<small>${text}</small>` : "");
+    return `<tr><td><code>${c.name}</code></td><td>${does}${below(minus(how))}</td><td class="back ${mood(c)}">${answer}${below(detail)}</td><td>${c.steps || ""}</td></tr>`;
+  }
+  /** The results of a round as the next one finds them: [about what, what came back, the detail, good or bad]. */
+  function found(calls) {
+    const about = { task: "the task", state: "now", goto: "the move", gripper: "the hand", home: "the arm" };
+    const lines = calls
+      .filter((c) => !c.picture && !unprinted(c))
+      .map((c) => {
+        const [answer, detail] = c.name === "to_world" && c.times ? [many(c.times, "pixel"), ""] : back(c);
+        const what = c.name === "goto" && dry(c) ? "the poses" : c.name === "to_world" ? (c.times ? "the places of" : c.asked[0]) : (about[c.name] ?? (c.name === "find" && !c.asked[0].startsWith("pixel") ? `“${c.asked[0]}”` : thing(c)));
+        return [what, answer, c.name === "state" ? "" : detail, mood(c)];
+      });
+    return lines.filter((line, i) => !i || line.join() !== lines[i - 1].join());
+  }
+  /** The first round has no results yet: what the task card says. */
+  function card(text) {
+    const [, task] = text.match(/Instruction[^']*'([^']+)'/);
+    const [, steps] = text.match(/Step budget: (\d+)/);
+    const [, hand] = text.match(/grasp point \(([^)]+)\)/);
+    return [["the task", `“${task}”`], ["the budget", `${steps} steps`], ["the hand", `at ${hand}`]];
   }
 
   // the seven numbers that reach the arm, whoever sent them
@@ -339,7 +398,7 @@ async function start() {
     if (built !== t) {
       built = t;
       $("talk").dataset.who = t.who;
-      el.read.root.hidden = t.who === "stop";
+      el.see.root.hidden = t.who === "stop";
       PANEL[t.who](t);
       draw();
       document.querySelectorAll("[data-turn]").forEach((x) => {
@@ -347,16 +406,16 @@ async function start() {
         x.classList.toggle("is-past", +x.dataset.turn < index);
       });
     }
-    const order = { read: 0, write: 1, act: 2, rest: 3 }[n.beat];
-    ["read", "write", "act"].forEach((k, i) => {
-      el[k].root.classList.toggle("is-on", n.beat === k || t.who === "policy");
+    const order = { see: 0, think: 1, write: 2, act: 2, rest: 3 }[n.beat];
+    BEATS.forEach((k, i) => {
+      el[k].root.classList.toggle("is-on", i === order || t.who === "policy");
       el[k].root.classList.toggle("is-to-come", i > order);
     });
     if (t.who === "agent") {
-      const code = el.write.in.querySelectorAll("span");
+      const code = el.act.in.querySelectorAll("pre span");
       const c = t.calls[n.call];
       code.forEach((line, i) => {
-        line.classList.toggle("is-in", order > 1 || (order === 1 && n.share * 1.25 > (i + 1) / (code.length + 1)));
+        line.classList.toggle("is-in", c || order === 3 || (n.beat === "write" && n.share * 1.25 > (i + 1) / (code.length + 1)));
         line.classList.toggle("is-on", c?.line === i);
       });
       el.act.in.querySelectorAll("tr").forEach((tr, i) => {
@@ -402,13 +461,11 @@ async function start() {
 
   // ---------------------------------------------------------------- the rail: who has the arm, turn by turn
   const turnsEl = $("turns");
-  const EYE = '<svg viewBox="0 0 16 16"><path d="M1.4 8S4 3.9 8 3.9 14.6 8 14.6 8 12 12.1 8 12.1 1.4 8 1.4 8Z"/><circle cx="8" cy="8" r="1.9"/></svg>';
-  const ARROW = '<svg viewBox="0 0 16 16"><path d="M2.4 8h11M9.2 3.8 13.4 8l-4.2 4.2"/></svg>';
   function rail() {
     const button = (t, i) => {
       const n = { correction: E.fixes, agent: E.agent }[t.who]?.indexOf(t) + 1;
-      const about = { policy: `π0.5, steps ${t.from} to ${t.to}`, correction: `Small correction ${n}`, stop: "Stop", agent: `The agent, turn ${n}: ${t.caption}` }[t.who];
-      const inside = { policy: "", correction: n, stop: "<i></i>", agent: `<b>${n}</b>${t.to > t.from ? ARROW : EYE}` }[t.who];
+      const about = { policy: `π0.5, steps ${t.from} to ${t.to}`, correction: `Small correction ${n}`, stop: "Stop", agent: `Round ${n}: ${t.outcome}` }[t.who];
+      const inside = { policy: "", correction: n, stop: "<i></i>", agent: `<b>${n}</b>${t.to > t.from ? "moves" : "looks"}` }[t.who];
       return `<button type="button" data-turn="${i}" class="turn turn--${t.who}" style="--n:${t.to - t.from}" title="${escape(about)}" aria-label="${escape(about)}">${inside}</button>`;
     };
     const cut = E.turns.findIndex((t) => t.who === "stop");
@@ -416,7 +473,7 @@ async function start() {
     turnsEl.innerHTML =
       group("before", 0, cut, `π0.5 moves the arm <span class="gold">${many(E.fixes.length, "small correction")}</span>`) +
       group("stop", cut, cut + 1, "Stop") +
-      group("agent", cut + 1, E.turns.length, `The agent takes over <span>${EYE}only looks</span><span>${ARROW}moves the arm</span>`);
+      group("agent", cut + 1, E.turns.length, `The agent takes over <span>${many(E.agent.length, "round")} of observation, reasoning, action</span>`);
   }
   turnsEl.addEventListener("click", (e) => {
     const to = e.target.closest("[data-turn]");
@@ -448,17 +505,20 @@ async function start() {
     }),
   );
 
-  // a picture at its full size
+  // a picture at its full size, or the text as the agent gets it
   const big = $("big");
   $("talk").addEventListener("click", (e) => {
     const pic = e.target.closest("[data-picture]");
-    if (!pic) return;
-    big.querySelector("img").src = pic.querySelector("img").src;
-    big.querySelector("p").textContent = pic.dataset.about;
+    if (!pic && !e.target.closest(".raw")) return;
+    big.querySelector("img").hidden = !pic;
+    big.querySelector("pre").hidden = !!pic;
+    if (pic) big.querySelector("img").src = pic.querySelector("img").src;
+    else big.querySelector("pre").textContent = T().read.text;
+    big.querySelector("p").textContent = pic ? pic.dataset.about : "What the agent is told, word for word";
     toggle(false);
     big.showModal();
   });
-  big.addEventListener("click", () => big.close());
+  big.addEventListener("click", (e) => e.target.closest("pre") || big.close());
 
   // ---------------------------------------------------------------- playing
   const ICON = { pause: '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>', play: '<svg viewBox="0 0 16 16"><path d="M4.5 2.2 13.2 8l-8.7 5.8z"/></svg>' };
@@ -473,7 +533,7 @@ async function start() {
     toggle(!playing);
   });
   $("playground").addEventListener("keydown", (e) => {
-    if (e.target.closest("pre")) return;
+    if (e.target.closest("pre, dialog")) return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
       go(index + (e.key === "ArrowRight" ? 1 : -1));

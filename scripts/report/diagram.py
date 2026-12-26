@@ -25,9 +25,10 @@ def diagram(height):
 
 def panel(ax, x, y, w, h, letter, title, sub=""):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=1.5", facecolor="#fbf9f6", edgecolor="#e4ddd4", lw=0.9, zorder=0))
-    ax.add_patch(Circle((x + 2.5, y + h - 2.4), 1.15, facecolor=C["ink"], edgecolor="none", zorder=5))
-    ax.text(x + 2.5, y + h - 2.47, letter, color="white", fontsize=8.6, fontweight="bold", ha="center", va="center", zorder=6)
-    name = ax.text(x + 4.5, y + h - 2.4, title, fontsize=10.4, fontweight="bold", color=C["ink"], va="center")
+    if letter:
+        ax.add_patch(Circle((x + 2.5, y + h - 2.4), 1.15, facecolor=C["ink"], edgecolor="none", zorder=5))
+        ax.text(x + 2.5, y + h - 2.47, letter, color="white", fontsize=8.6, fontweight="bold", ha="center", va="center", zorder=6)
+    name = ax.text(x + (4.5 if letter else 1.8), y + h - 2.4, title, fontsize=10.4, fontweight="bold", color=C["ink"], va="center")
     if sub:
         ax.annotate(sub, (1, 0), xycoords=name, xytext=(6, 0.6), textcoords="offset points", fontsize=8.6, color=GREY, va="bottom")
 

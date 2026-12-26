@@ -1,4 +1,4 @@
-"""The figure of the agent at work: what its language model reads, the code it answers with, and what runs that code.
+"""The figure of the agent at work, round by round: its observation, its reasoning, and its action, a piece of code that calls the robot's tools.
 
     python scripts/report/harness.py          writes docs/assets/harness.png and .pdf
 
@@ -28,9 +28,9 @@ def shot(ax, name, x, y, w, h, z=3, part=None):
     ax.images[-1].set_zorder(z)
 
 
-def reads(ax, x, y, w, h):
+def observation(ax, x, y, w, h):
     """Everything that the language model is sent with every request."""
-    panel(ax, x, y, w, h, "1", "Read")
+    panel(ax, x, y, w, h, "1", "Observation")
     left, top = x + 1.9, y + h
     label(ax, left, top - 6.4, "The rules", C["ink"], 8.8, ha="left", fontweight="bold")
     label(ax, left, top - 8.6, "how the arm moves, what the robot's\nfunctions do, when it is over", ha="left", va="top", size=8.0)
@@ -40,7 +40,7 @@ def reads(ax, x, y, w, h):
     shot(ax, "001_start_agentview", left, top - 18.5 - size, size, size)
     shot(ax, "002_start_wrist", left + size + 0.8, top - 18.5 - size, size, size)
     low = top - 18.5 - size - 3.0
-    label(ax, left, low, "What its last code gave back", C["ink"], 8.8, ha="left", fontweight="bold")
+    label(ax, left, low, "What its last action brought back", C["ink"], 8.8, ha="left", fontweight="bold")
     for k, line in enumerate(("Move: at (0.583, -0.019, 0.022)", "  \u00b13 mm 1\u00b0  27 steps", "Grip: closed on something", "  ~3.8 cm wide (holding)")):
         ax.text(left, low - 2.4 - 1.65 * k, line, fontsize=6.6, color=C["text"], va="center", zorder=5, **MONO)
     shot(ax, "015_look", left, low - 9.3 - size, size, size, part=(0, 512 / 1030))
@@ -50,23 +50,25 @@ def reads(ax, x, y, w, h):
     label(ax, left, y + 2.0, f"Here: {len(about['turns'])} replies, {about['endings']['agent']['steps']} steps, 2 minutes", HAND, 8.2, ha="left", fontweight="semibold")
 
 
-def answers(ax, x, y, w, h):
+def reasoning(ax, x, y, w, h):
     """The model, and the two sets of weights that were compared in it."""
-    block(ax, x, y + h - 8.8, w, 8.8, HAND, "Language model", "27 billion parameters")
-    frozen(ax, x + w - 1.9, y + h - 2.1, HAND, 0.85)
-    label(ax, x + 0.2, y + h - 11.1, "only the weights differ", GREY, 7.8, ha="left")
-    label(ax, x + w - 0.3, y + h - 11.1, "rescues", GREY, 7.8, ha="right")
+    panel(ax, x, y, w, h, "2", "Reasoning")
+    x, w = x + 1.0, w - 2.0
+    block(ax, x, y + h - 10.7, w, 6.0, HAND, "Language model", "27 billion parameters")
+    frozen(ax, x + w - 1.4, y + h - 6.2, HAND, 0.75)
+    label(ax, x + 0.2, y + h - 12.2, "only the weights differ", GREY, 7.8, ha="left")
+    label(ax, x + w - 0.3, y + h - 12.2, "rescues", GREY, 7.8, ha="right")
     for k, (name, what, score, strong) in enumerate((("Fast-RUA", "trained as a robot agent", "40", True), ("Qwen3.8", "before that training", "1", False))):
-        low = y + h - 18.0 - 6.1 * k
-        frame(ax, x, low, w, 5.5, HAND, PALE[HAND] if strong else "white", 1.0)
-        label(ax, x + 1.0, low + 3.75, name, HAND, 8.8, ha="left", fontweight="bold")
-        label(ax, x + 1.0, low + 1.6, what, ha="left", size=7.7)
-        label(ax, x + w - 0.9, low + 3.75, f"{score} / 60", C["good"] if strong else C["policy"], 9.0, ha="right", fontweight="bold")
+        low = y + h - 18.4 - 5.5 * k
+        frame(ax, x, low, w, 5.0, HAND, PALE[HAND] if strong else "white", 1.0)
+        label(ax, x + 1.0, low + 3.4, name, HAND, 8.8, ha="left", fontweight="bold")
+        label(ax, x + 1.0, low + 1.45, what, ha="left", size=7.7)
+        label(ax, x + w - 0.9, low + 3.4, f"{score} / 60", C["good"] if strong else C["policy"], 9.0, ha="right", fontweight="bold")
 
 
-def writes(ax, x, y, w, h):
+def action(ax, x, y, w, h):
     """The reply: a piece of code, and the session that runs it."""
-    panel(ax, x, y, w, h, "2", "Write", "a piece of Python for a whole phase of the work")
+    panel(ax, x, y, w, h, "3", "Action", "a piece of Python that uses several tools")
     turns = story.moment()[1]["turns"]
     lines = turns[REPLY]["code"].replace(",pitch", ", pitch").replace(",yaw", ", yaw").replace(",grip", ",\n               grip").replace(",tile", ", tile").split("\n")
     assert lines[0].startswith("m=robot.goto")
@@ -78,7 +80,7 @@ def writes(ax, x, y, w, h):
 
 def tools(ax, x, y, w, h):
     """What the robot's functions do when the code calls them."""
-    panel(ax, x, y, w, h, "3", "Act", "the code calls the robot's functions")
+    panel(ax, x, y, w, h, "", "The tools", "that the code can call")
     label(ax, x + w - 1.8, y + h - 2.4, "all of it Fast-RUA's, unchanged", HAND, 8.4, ha="right", fontweight="semibold")
     cards = (("Look", "look()", "013_look", None, "both cameras, enlarged or\nwith a grid to read pixels", "free"),
              ("Measure", "find()  measure()  to_world()", "004_look", (0, 0.72), "SAM 3 outlines the object,\ndepth gives place and size", "free"),
@@ -99,9 +101,9 @@ def tools(ax, x, y, w, h):
 def main():
     fig, ax = diagram(HEIGHT)
     left, wide, x = 0.3, 27.2, 31.0
-    reads(ax, left, 0.3, wide, HEIGHT - 0.6)
-    answers(ax, x, HEIGHT - 25.0, 18.6, 24.7)
-    writes(ax, 53.0, HEIGHT - 24.7, 46.7, 24.4)
+    observation(ax, left, 0.3, wide, HEIGHT - 0.6)
+    reasoning(ax, x, HEIGHT - 24.7, 20.2, 24.4)
+    action(ax, 54.6, HEIGHT - 24.7, 45.1, 24.4)
     middles = tools(ax, x, 11.2, 68.7, 25.6)
     frame(ax, x, 0.3, 68.7, 7.4, VALUE, PALE[VALUE], 1.15)
     label(ax, x + 1.6, 5.4, "The episode, from the very step of the stop", VALUE, 9.8, ha="left", fontweight="bold")
@@ -110,7 +112,7 @@ def main():
 
     high = HEIGHT - 4.7
     arrow(ax, (left + wide + 0.2, high), (x - 0.2, high), colour=HAND, lw=1.7)
-    arrow(ax, (x + 18.8, high), (52.8, high), colour=HAND, lw=1.7)
+    arrow(ax, (x + 20.4, high), (54.4, high), colour=HAND, lw=1.7)
     arrow(ax, (76.3, HEIGHT - 24.8), (76.3, 36.9), colour=HAND, lw=1.7)
     arrow(ax, (x - 0.1, 20.0), (left + wide + 0.2, 20.0), colour=HAND, lw=1.7)
     for k, middle in enumerate(middles):

@@ -1,41 +1,140 @@
 {
  "t9_s18": [
-  "It measures the bottle. Nothing answers to the name “rack”.",
-  "So it points at the rack in the picture, and gets three outlines.",
-  "It takes the largest outline, and asks where fourteen pixels around it lie.",
-  "It opens the hand and rises. Measured again, the bottle lies flat on the table.",
-  "It reads five pixels along the bottle, and asks whether a lower pose can be reached.",
-  "It closes the hand 6 cm above the bottle, on nothing.",
-  "It measures the bottle again, and reads two pixels at its neck.",
-  "It goes for the neck, and stops 5 cm short.",
-  "It tries to rise. The arm presses on something, and backs off.",
-  "It goes back above the table, and looks again with both cameras.",
-  "Six pixels along the bottle become six places.",
-  "This time it goes all the way down, holds the bottle, and lifts it.",
-  "It carries the bottle over the rack. The bottle slides a little in the hand.",
-  "It looks past the bottle, and reads ten places on and around the rack.",
-  "Fourteen more, and two marks for where the bottle would go.",
-  "It lowers the bottle and opens the hand. The task is done."
+  {
+   "reasoning": "Find out where things are first: measure the bottle and the rack, and take a picture.",
+   "outcome": "It measures the bottle. Nothing answers to the name “rack”."
+  },
+  {
+   "reasoning": "The name “rack” finds nothing, but the rack can be seen in the picture. Point at its pixel instead.",
+   "outcome": "So it points at the rack in the picture, and gets three outlines."
+  },
+  {
+   "reasoning": "The first outline is too small for the whole rack. Measure the largest one, and read more places around it.",
+   "outcome": "It takes the largest outline, and asks where fourteen pixels around it lie."
+  },
+  {
+   "reasoning": "The bottle and the rack both have a place now. Open the hand, go above the bottle, and measure it again.",
+   "outcome": "It opens the hand and rises. Measured again, the bottle lies flat on the table."
+  },
+  {
+   "reasoning": "The bottle is lying down now. Read places along it, and check whether the hand can go lower.",
+   "outcome": "It reads five pixels along the bottle, and asks whether a lower pose can be reached."
+  },
+  {
+   "reasoning": "It can. Turn the hand in line with the bottle, go down to 9 cm, and close; lift if it holds something.",
+   "outcome": "It closes the hand 6 cm above the bottle, on nothing."
+  },
+  {
+   "reasoning": "The hand closed on nothing. Measure the bottle again, and look for another place to hold it: the neck.",
+   "outcome": "It measures the bottle again, and reads two pixels at its neck."
+  },
+  {
+   "reasoning": "The neck has a place now. Go there, only 2 cm above the table, and close if the hand arrives.",
+   "outcome": "It goes for the neck, and stops 5 cm short."
+  },
+  {
+   "reasoning": "It stopped 5 cm short. Go up again, and look from the wrist at what is below.",
+   "outcome": "It tries to rise. The arm presses on something, and backs off."
+  },
+  {
+   "reasoning": "The arm is blocked. Go back above the table, take new pictures, and measure the bottle once more.",
+   "outcome": "It goes back above the table, and looks again with both cameras."
+  },
+  {
+   "reasoning": "The bottle still lies where it was. Read six places along it, to choose where to hold it.",
+   "outcome": "Six pixels along the bottle become six places."
+  },
+  {
+   "reasoning": "Back to the other end of the bottle, where 9 cm was too high. Go down to 2 cm this time, then close and lift.",
+   "outcome": "This time it goes all the way down, holds the bottle, and lifts it."
+  },
+  {
+   "reasoning": "The hand holds the bottle. Carry it over to the rack, and look where to put it.",
+   "outcome": "It carries the bottle over the rack. The bottle slides a little in the hand."
+  },
+  {
+   "reasoning": "The name “rack” still finds nothing. Read places from the picture instead, on and around the rack.",
+   "outcome": "It looks past the bottle, and reads ten places on and around the rack."
+  },
+  {
+   "reasoning": "Check the spot before letting go: read more places, and draw two marks below the hand into the picture.",
+   "outcome": "Fourteen more, and two marks for where the bottle would go."
+  },
+  {
+   "reasoning": "Take this spot. Lower the bottle by 12 cm, open the hand, and move up.",
+   "outcome": "It lowers the bottle and opens the hand. The task is done."
+  }
  ],
  "t0_s17": [
-  "It outlines the handles. There are three.",
-  "It takes the second, and measures it.",
-  "Before it moves, it asks whether two poses can be reached.",
-  "It sets off. The arm presses on something, and backs off.",
-  "It goes home, tries three angles without moving, and takes 30 degrees.",
-  "The handles are in the wrist camera's view, but the words find nothing there.",
-  "So it points at one. Now both cameras agree on where it is.",
-  "It reaches for the handle, and stops 12 mm short.",
-  "It closes there and pulls. The handle slips out.",
-  "It looks again: the handle is not where it was.",
-  "It comes in flatter, at 15 degrees, closes, and pulls.",
-  "It still holds. Another 6 cm.",
-  "And another. The drawer is open: the task is done."
+  {
+   "reasoning": "Get an overview first: take a picture with a grid, and look for the drawer handles in it.",
+   "outcome": "It outlines the handles. There are three."
+  },
+  {
+   "reasoning": "There are three handles, and the task says middle. Take the second one, and measure where it is.",
+   "outcome": "It takes the second, and measures it."
+  },
+  {
+   "reasoning": "Now the handle has a place. Before moving, check two poses: 10 cm in front of it, and right at it.",
+   "outcome": "Before it moves, it asks whether two poses can be reached."
+  },
+  {
+   "reasoning": "Both poses can be reached. Open the hand, go to the one in front, and look again from there.",
+   "outcome": "It sets off. The arm presses on something, and backs off."
+  },
+  {
+   "reasoning": "The arm was blocked on the way. Go back to the start, and come in with the hand tilted, not level.",
+   "outcome": "It goes home, tries three angles without moving, and takes 30 degrees."
+  },
+  {
+   "reasoning": "The hand is in front of the handles now. Look for the handle from close up, with the wrist camera.",
+   "outcome": "The handles are in the wrist camera's view, but the words find nothing there."
+  },
+  {
+   "reasoning": "The words find nothing in this picture, but a handle can be seen in it. Point at its pixel instead.",
+   "outcome": "So it points at one. Now both cameras agree on where it is."
+  },
+  {
+   "reasoning": "Now both cameras agree on the place. Go there, and close the hand if it arrives.",
+   "outcome": "It reaches for the handle, and stops 12 mm short."
+  },
+  {
+   "reasoning": "It stopped 12 mm short. That may be close enough: close the hand, and pull if it holds something.",
+   "outcome": "It closes there and pulls. The handle slips out."
+  },
+  {
+   "reasoning": "The handle slipped out of the hand. Measure again where it is now, and look closely.",
+   "outcome": "It looks again: the handle is not where it was."
+  },
+  {
+   "reasoning": "Try the same place again, with the hand less tilted: 15 degrees, not 30. If it holds, pull.",
+   "outcome": "It comes in flatter, at 15 degrees, closes, and pulls."
+  },
+  {
+   "reasoning": "The pull worked, and the hand still holds the handle. Pull 6 cm further.",
+   "outcome": "It still holds. Another 6 cm."
+  },
+  {
+   "reasoning": "The episode ends by itself when the task is done, and it has not ended. Pull another 6 cm.",
+   "outcome": "And another. The drawer is open: the task is done."
+  }
  ],
  "t5_s18": [
-  "It measures the plate and the stove in one picture.",
-  "It goes above the plate, and measures it again with both cameras.",
-  "It goes down to the rim, closes on it, and lifts.",
-  "It carries the plate to the front of the stove. The task is done on the way."
+  {
+   "reasoning": "Find out where things are first: measure the plate and the stove.",
+   "outcome": "It measures the plate and the stove in one picture."
+  },
+  {
+   "reasoning": "Only one camera has seen the plate. Open the hand, go above the plate’s edge, and measure again from there.",
+   "outcome": "It goes above the plate, and measures it again with both cameras."
+  },
+  {
+   "reasoning": "Now both cameras have seen it. Go down to the edge, close the hand, and lift if it holds something.",
+   "outcome": "It goes down to the rim, closes on it, and lifts."
+  },
+  {
+   "reasoning": "The hand holds the plate. Carry it to the front of the stove, 19 cm from the stove’s middle.",
+   "outcome": "It carries the plate to the front of the stove. The task is done on the way."
+  }
  ]
 }

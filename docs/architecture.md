@@ -114,7 +114,7 @@ state. From there, whoever takes over steps the same simulator, for as many step
   answers in the place of its simulator, so that the agent starts from the true moment and every step is recorded. Only what differs between two versions of
   robosuite is adapted there.
 
-<p align="center"><img src="assets/harness.png" width="100%" alt="The agent's loop. It reads the rules, the task, the pictures and what its last code gave back; a language model writes Python; the code looks, measures and moves. Below, the stopped episode stands in for Fast-RUA's own simulator."/></p>
+<p align="center"><img src="assets/harness.png" width="100%" alt="The agent's loop. Observation: the rules, the task, the pictures and what its last action brought back. Reasoning: a language model. Action: a piece of Python that uses tools to look, measure and move. Below, the stopped episode stands in for Fast-RUA's own simulator."/></p>
 
 | In the figure | Whose | Where |
 |---|---|---|

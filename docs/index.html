@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="demo/showcase.css?v=1" />
-    <link rel="stylesheet" href="demo/demo.css?v=3" />
+    <link rel="stylesheet" href="demo/demo.css?v=4" />
     <script type="importmap">
       {
         "imports": {
@@ -145,7 +145,12 @@
 
         <section class="part" id="turns-of-the-agent">
           <h2>What the agent does differently</h2>
-          <p class="part__line">It does not nudge the old plan. It looks where things are now, writes code, reads what came of it, and tries again. Here is the rescue from above, turn by turn, and two more.</p>
+          <p class="part__line">It does not nudge the old plan. It works in rounds, as a <a href="https://arxiv.org/abs/2210.03629">ReAct</a> agent does, and tries again when something fails. Here are three rescues, round by round.</p>
+          <ol class="loop">
+            <li><b>Observation</b>what the environment gives it: pictures from two cameras, and what its last action brought back</li>
+            <li><b>Reasoning</b>what it makes of that, and what it wants to try next</li>
+            <li><b>Action</b>it writes a piece of code, and the code uses the tools: to look, to measure, to move the arm. What they return is the next observation</li>
+          </ol>
         </section>
 
         <div class="play" id="playground">
@@ -171,11 +176,11 @@
           <div class="talk" id="talk">
             <p class="talk__who"><b id="who"></b><span id="count"></span></p>
             <p class="talk__line" id="line"></p>
-            <section class="beat" data-beat="read">
+            <section class="beat" data-beat="see">
               <h3><span></span><em></em></h3>
               <div class="beat__in"></div>
             </section>
-            <section class="beat" data-beat="write">
+            <section class="beat" data-beat="think">
               <h3><span></span><em></em></h3>
               <div class="beat__in"></div>
             </section>
@@ -188,17 +193,18 @@
           <div class="rail">
             <div class="rail__keys">
               <button type="button" class="btn btn--round" id="play" aria-label="Pause"></button>
-              <button type="button" class="btn btn--step" id="prev" aria-label="Previous turn"><svg viewBox="0 0 16 16"><path d="M10.6 2.6 5.2 8l5.4 5.4" /></svg></button>
-              <button type="button" class="btn btn--step" id="next" aria-label="Next turn"><svg viewBox="0 0 16 16"><path d="M5.4 2.6 10.8 8l-5.4 5.4" /></svg></button>
+              <button type="button" class="btn btn--step" id="prev" aria-label="Back"><svg viewBox="0 0 16 16"><path d="M10.6 2.6 5.2 8l5.4 5.4" /></svg></button>
+              <button type="button" class="btn btn--step" id="next" aria-label="On"><svg viewBox="0 0 16 16"><path d="M5.4 2.6 10.8 8l-5.4 5.4" /></svg></button>
             </div>
             <div class="rail__turns" id="turns"></div>
           </div>
         </div>
         <p class="fine">
-          Three recorded episodes in simulation, chosen among the agent&rsquo;s rescues. Every pose, picture, number and line of code is as it was in the run; the line at
-          the top of each of the agent&rsquo;s turns is ours, for it writes nothing but code. Its thinking time is cut short. π0.5 is shown mirrored pictures, the way it was trained.
+          Three recorded episodes in simulation, chosen among the agent&rsquo;s rescues. Every pose, picture, number and line of code is as it was in the run. The agent
+          runs as its authors evaluate it, with its written thinking switched off: the sentence under Reasoning is ours, read off its code. Its thinking time is cut short. Places are in metres from the arm&rsquo;s foot: forward, left, up.
+          π0.5 is shown mirrored pictures, the way it was trained.
         </p>
-        <dialog class="big" id="big"><img alt="" /><p></p></dialog>
+        <dialog class="big" id="big"><img alt="" /><pre hidden></pre><p></p></dialog>
 
         <section class="part">
           <h2>What each rung is worth</h2>
@@ -264,6 +270,6 @@
       </footer>
     </div>
     <script type="module" src="demo/compare.js?v=1"></script>
-    <script type="module" src="demo/app.js?v=3"></script>
+    <script type="module" src="demo/app.js?v=4"></script>
   </body>
 </html>

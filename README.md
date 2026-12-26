@@ -79,13 +79,18 @@ without it:
 
 ### Inside the agent
 
-<p align="center"><img src="docs/assets/harness.png" width="100%" alt="The agent's loop. It reads the rules, the task, the pictures and what its last code gave back; a language model writes Python; the code looks, measures and moves. Below, the stopped episode stands in for Fast-RUA's own simulator."/></p>
+<p align="center"><img src="docs/assets/harness.png" width="100%" alt="The agent's loop. Observation: the rules, the task, the pictures and what its last action brought back. Reasoning: a language model. Action: a piece of Python that uses tools to look, measure and move. Below, the stopped episode stands in for Fast-RUA's own simulator."/></p>
 
-The agent is [Fast-RUA](https://github.com/roboterax/Fast-RUA) as released, and not only its weights: its instructions, its Python session, its robot
+The agent works as in [ReAct](https://arxiv.org/abs/2210.03629): observation, reasoning, action, and what the action brings back is the next
+observation. An action is a piece of code, as in [CodeAct](https://arxiv.org/abs/2402.01030): the model writes it whole, then it runs and uses several tools in
+turn: go there, and only if the hand arrives, close it. The reasoning is not written down here, because the agent runs as its authors evaluate it, with
+thinking switched off.
+
+It is [Fast-RUA](https://github.com/roboterax/Fast-RUA) as released, and not only its weights: its instructions, its Python session, its robot
 functions, its segmentation model and its motions are used unchanged. Ours is the blue box. It stands in for Fast-RUA's own simulator, so that the
 agent wakes up in the middle of a failing episode and not at the start of a fresh one. The pictures, the code and the output are from the
 second episode above, reply 12 of 16. The **[interactive demo](https://jerryplain.github.io/RecoveryLadder/)** plays no help, small corrections and
-the agent side by side from the same moment, and then every turn of three rescues: what the agent reads, the code it writes, each function it calls,
+the agent side by side from the same moment, and then every round of three rescues: observation, reasoning and action, with each tool the agent uses,
 what comes back and how the arm moves.
 
 Every formula and setting, and each choice that the Back on Track paper leaves open: [`docs/architecture.md`](docs/architecture.md).
