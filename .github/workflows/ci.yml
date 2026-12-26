@@ -1,0 +1,47 @@
+name: tests
+
+# Needs neither a GPU nor weights nor the simulator: the parts that touch them are tested on small stand-ins. The two halves of the code run in two
+# environments, and so do their tests.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev,report]"
+      - name: Lint
+        run: ruff check .
+      - name: Tests
+        run: pytest -q
+      - name: The tables follow from the ledgers
+        run: python scripts/report/tables.py > /dev/null && git diff --exit-code results/tables.md
+      - name: The figures can be drawn
+        run: python scripts/report/figures.py
+
+  simulator:
+    # the half that runs in LIBERO's environment, on its Python
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - name: Install
+        run: pip install -e ".[simulator]" pytest
+      - name: Tests
+        run: pytest -q

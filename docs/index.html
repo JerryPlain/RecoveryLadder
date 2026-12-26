@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RecoveryLadder: How much help does a failing robot policy need?</title>
+    <meta name="description" content="A frozen robot policy is about to fail. Watch it be corrected, stopped, and handed to three different helpers, in 3-D." />
+    <meta property="og:title" content="RecoveryLadder: How much help does a failing robot policy need?" />
+    <meta property="og:description" content="A frozen robot policy is about to fail. Watch it be corrected, stopped, and handed to three different helpers, in 3-D." />
+    <meta name="theme-color" content="#0e141c" />
+    <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
+    <link rel="stylesheet" href="demo/showcase.css?v=1" />
+    <link rel="stylesheet" href="demo/demo.css?v=1" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+          "./demo/stage.js": "./demo/stage.js?v=1"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="bar">
+        <a class="bar__me" href="https://jerryplain.github.io/"><img src="https://jerryplain.github.io/assets/img/sz-mark.svg" alt="" />Shijie Zhou</a>
+        <nav class="bar__links">
+          <a href="https://github.com/JerryPlain/RecoveryLadder">Code</a>
+          <a href="https://github.com/JerryPlain/RecoveryLadder/releases">Weights</a>
+          <a href="assets/hero.mp4">Video</a>
+          <a href="#blog">Blog</a>
+        </nav>
+      </header>
+
+      <main>
+        <div class="hero">
+          <div>
+            <h1>RecoveryLadder</h1>
+            <p class="hero__line">How much help does a failing robot policy need?</p>
+          </div>
+          <dl class="story">
+            <div>
+              <dt>Why</dt>
+              <dd>A trained robot policy fails when the world shifts a little. <b>A nudge is cheap but often too small</b>; an agent that writes code can do far more, and takes minutes.</dd>
+            </div>
+            <div>
+              <dt>Goal</dt>
+              <dd>Leave the policy frozen, climb <b>one rung of help at a time</b>, and let the robot notice by itself when a rung has stopped working.</dd>
+            </div>
+            <div>
+              <dt>Outcome</dt>
+              <dd><b>Knowing when to stop pays twice.</b> Success rises from 54 to 66&nbsp;% with a fifth of the corrections, and what is still stuck can be handed on.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="play">
+          <div class="stage" id="stage" data-label="The robot at its table in 3-D; drag to turn">
+            <p class="stage__wait">Setting the table</p>
+            <div class="seg scenes" role="group" aria-label="Episode">
+              <button type="button" data-scene="0" class="is-on">Bottle</button><button type="button" data-scene="1">Drawer</button><button type="button" data-scene="2">Plate</button>
+            </div>
+            <p class="end" id="end" aria-live="polite"></p>
+            <p class="hint" id="hint">Drag to look around</p>
+          </div>
+          <ol class="rungs">
+            <li id="r1" data-n="1">
+              <h3>The policy acts</h3>
+              <p id="task"></p>
+            </li>
+            <li id="r2" data-n="2">
+              <h3>Small corrections</h3>
+              <table class="fixes" id="fixes">
+                <tr><th></th><th>promised</th><th>delivered</th></tr>
+              </table>
+            </li>
+            <li id="r3" class="is-stop" data-n="3">
+              <h3>Stop</h3>
+              <p>Two in a row delivered under a quarter of their promise.</p>
+            </li>
+            <li id="r4" class="is-hand" data-n="4">
+              <h3>Hand over to</h3>
+              <div class="seg who" role="group" aria-label="Who takes over">
+                <button type="button" data-to="policy">π0.5</button><button type="button" data-to="restart">Restart</button><button type="button" data-to="agent" class="is-on">Agent</button>
+              </div>
+              <p class="said" id="said"></p>
+              <pre class="code" id="code"></pre>
+            </li>
+          </ol>
+          <div class="time">
+            <button type="button" class="btn btn--round" id="play" aria-label="Pause"></button>
+            <canvas id="line" tabindex="0" role="slider" aria-label="Step of the episode" aria-valuemin="0" aria-valuemax="600" aria-valuenow="0"></canvas>
+          </div>
+        </div>
+        <p class="fine">
+          Three recorded episodes in simulation. All three helpers start from the same stopped state, and every pose, value and line of code is
+          as it was in the run. Drag along the curves to move through them. The agent&rsquo;s thinking time, up to two minutes, is cut.
+        </p>
+
+        <section class="part">
+          <h2>What each rung is worth</h2>
+          <div class="duels">
+            <div class="duel">
+              <h3>Success, arm starts askew <span>(higher is better)</span></h3>
+              <p class="ours"><b>66.3<small>%</small></b><em>correct, then stop</em><i style="--v: 66.3"></i></p>
+              <p class="other"><b>54.2<small>%</small></b><em>policy alone</em><i style="--v: 54.2"></i></p>
+            </div>
+            <div class="duel">
+              <h3>Corrections made <span>(lower is better)</span></h3>
+              <p class="ours"><b>4,074</b><em>with the stop rule</em><i style="--v: 19"></i></p>
+              <p class="other"><b>21,432</b><em>without it</em><i style="--v: 100"></i></p>
+            </div>
+            <div class="duel">
+              <h3>Rescued after the stop <span>(higher is better)</span></h3>
+              <p class="ours"><b>40<small>of 60</small></b><em>agent</em><i style="--v: 66.7"></i></p>
+              <p class="other"><b>0<small>of 60</small></b><em>restart, or no help</em><i style="--v: 0"></i></p>
+            </div>
+          </div>
+          <p class="fine">
+            Validation episodes: 1,200 over four tasks for the first two; for the third, 60 over three tasks in which two things have traded places. A rescue counts when the simulator
+            first reports success; <a href="https://github.com/JerryPlain/RecoveryLadder#what-it-does-not-show">18 of the 40 still hold after the hand lets go</a>.
+          </p>
+        </section>
+
+        <section class="part">
+          <h2>Different failures need different help</h2>
+          <p class="part__line">Episodes the stop rule gave up on, and how many each helper still brought to success.</p>
+          <div class="kinds">
+            <div class="kind">
+              <h3>The arm starts askew</h3>
+              <p>The policy knows the scene and only lost its way. A second start is often enough.</p>
+              <dl class="bars">
+                <dt>Policy goes on</dt><dd><i style="--v: 5"></i></dd><b>2 <em>of 40</em></b>
+                <dt>Restart</dt><dd><i style="--v: 70; --c: #c9b48a"></i></dd><b style="--c: #c9b48a">28 <em>of 40</em></b>
+                <dt>Agent</dt><dd><i style="--v: 0"></i></dd><b><em>not run</em></b>
+              </dl>
+            </div>
+            <div class="kind">
+              <h3>Two things trade places</h3>
+              <p>The policy reaches for where things used to be, every time. It takes someone who looks again.</p>
+              <dl class="bars">
+                <dt>Policy goes on</dt><dd><i style="--v: 0"></i></dd><b>0 <em>of 60</em></b>
+                <dt>Restart</dt><dd><i style="--v: 0"></i></dd><b style="--c: #c9b48a">0 <em>of 60</em></b>
+                <dt>Agent</dt><dd><i style="--v: 66.7; --c: var(--ours)"></i></dd><b style="--c: var(--ours)">40 <em>of 60</em></b>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section class="part blog" id="blog">
+          <div>
+            <h2>Behind the project</h2>
+            <p class="part__line">Curious about the implementation details, the dead ends, and my thoughts on where this goes next? I am writing them up on my blog.</p>
+          </div>
+          <a class="blog__go" href="https://jerryplain.github.io/blog/">
+            <span>Visit my blog<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" /></svg></span>
+            <em>Post coming soon</em>
+          </a>
+        </section>
+
+        <section class="part">
+          <h2>More projects</h2>
+          <div class="more">
+          <a href="https://jerryplain.github.io/DeepUS-Nav/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>DeepUS-Nav</b>
+            <span>Autonomous robotic ultrasound navigation</span>
+          </a>
+          <a href="https://jerryplain.github.io/AiNexGym/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/ainexgym.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>AiNexGym</b>
+            <span>Reinforcement learning for a humanoid</span>
+          </a>
+          <a href="https://jerryplain.github.io/SoftTwinBench/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>SoftTwinBench</b>
+            <span>Control with models learned from images</span>
+          </a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <span>Shijie Zhou, 2026</span>
+        <a href="https://jerryplain.github.io/projects/">All projects</a>
+      </footer>
+    </div>
+    <script type="module" src="demo/app.js?v=1"></script>
+  </body>
+</html>

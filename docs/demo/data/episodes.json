@@ -1,0 +1,647 @@
+{
+ "metres": 4.0,
+ "episodes": [
+  {
+   "episode": "t9_s18",
+   "stop": 82,
+   "endings": {
+    "policy": {
+     "success": false,
+     "steps": 518
+    },
+    "restart": {
+     "success": false,
+     "steps": 518
+    },
+    "agent": {
+     "success": true,
+     "steps": 334
+    }
+   },
+   "turns": [
+    {
+     "code": "print(robot.task)\nprint(robot.measure('wine bottle'))\nprint(robot.measure('rack'))\nrobot.look('agentview', grid=True)",
+     "from": 0,
+     "to": 0,
+     "seconds": 8.6
+    },
+    {
+     "code": "rack_masks=robot.find('agentview', at=(78,220))\nprint(rack_masks)\nrack=robot.measure(rack_masks[0]); print(rack)\nrobot.look('agentview', masks=rack_masks)\nfor p in [(70,180),(90,220),(100,260),(120,300),(140,340),(160,370),(50,140)]:\n print(p,robot.to_world('agentview',p))\nprint(robot.state())",
+     "from": 0,
+     "to": 0,
+     "seconds": 14.4
+    },
+    {
+     "code": "rack=robot.measure(rack_masks[-1]); print(rack)\nrobot.look('agentview',crop=(0,100,180,390),zoom=2)\nfor p in [(20,135),(110,160),(100,180),(20,170),(30,200),(100,215),(110,240),(20,230),(40,260),(100,270),(110,290),(30,300),(120,320),(140,350)]:\n print(p,robot.to_world('agentview',p))\nprint(robot.measure('wine bottle'))",
+     "from": 0,
+     "to": 0,
+     "seconds": 21.8
+    },
+    {
+     "code": "print(robot.goto((0.600,-0.011,0.235),pitch=90,yaw=0,grip='open'))\nbottle=robot.measure('wine bottle'); print(bottle)\nrobot.look('all',tile=True)\nrobot.look('wrist',grid=True)",
+     "from": 0,
+     "to": 49,
+     "seconds": 28.7
+    },
+    {
+     "code": "for p in [(335,195),(310,240),(280,290),(260,325),(255,335)]: print(p,robot.to_world('wrist',p))\nrobot.look('agentview',crop=(0,120,170,300),zoom=3)\nfor p in [(10,135),(115,165),(105,190),(10,190),(10,215),(100,220),(100,245),(10,245),(10,270),(100,270)]: print(p,robot.to_world('agentview',p))\nprint(robot.goto((0.600,-0.011,0.090),pitch=90,yaw=0,dry_run=True))",
+     "from": 49,
+     "to": 49,
+     "seconds": 37.5
+    },
+    {
+     "code": "m=robot.goto((0.586,-0.017,0.090),pitch=90,yaw=-29,grip='open'); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding:\n  print(robot.goto((0.586,-0.017,0.390)))\nrobot.look('all',tile=True)",
+     "from": 49,
+     "to": 85,
+     "seconds": 45.0
+    },
+    {
+     "code": "print(robot.to_world('wrist',(265,75)))\nprint(robot.to_world('wrist',(265,100)))\nprint(robot.measure('wine bottle'))\nrobot.look('wrist',grid=True)",
+     "from": 85,
+     "to": 85,
+     "seconds": 50.7
+    },
+    {
+     "code": "print(robot.to_world('wrist',(265,72)))\nm=robot.goto((0.707,-0.090,0.020),pitch=90,yaw=-29,grip='open'); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding: print(robot.goto((0.707,-0.090,0.380)))\nrobot.look('all',tile=True)",
+     "from": 85,
+     "to": 111,
+     "seconds": 58.6
+    },
+    {
+     "code": "print(robot.goto((0.707,-0.090,0.110),pitch=90,yaw=-29,grip='open'))\nrobot.look('wrist',grid=True)\nprint(robot.to_world('wrist',(256,256)))",
+     "from": 111,
+     "to": 129,
+     "seconds": 65.2
+    },
+    {
+     "code": "print(robot.goto((0.600,-0.011,0.230),pitch=90,yaw=0,grip='open'))\nrobot.look('wrist',grid=True)\nrobot.look('agentview',crop=(190,270,280,350),zoom=3)\nprint(robot.measure('wine bottle'))",
+     "from": 129,
+     "to": 156,
+     "seconds": 73.1
+    },
+    {
+     "code": "for p in [(335,190),(320,220),(300,260),(280,300),(265,330),(270,320)]: print(p,robot.to_world('wrist',p))\nprint(robot.state())",
+     "from": 156,
+     "to": 156,
+     "seconds": 79.6
+    },
+    {
+     "code": "m=robot.goto((0.584,-0.020,0.020),pitch=90,yaw=-24,grip='open'); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding: print(robot.goto((0.584,-0.020,0.380)))\nrobot.look('all',tile=True)",
+     "from": 156,
+     "to": 230,
+     "seconds": 89.4
+    },
+    {
+     "code": "print(robot.goto((0.660,-0.250,0.430),pitch=90,yaw=0))\nrobot.look('all',tile=True)\nrobot.look('wrist',grid=True)\nprint(robot.measure('rack'))",
+     "from": 230,
+     "to": 283,
+     "seconds": 98.2
+    },
+    {
+     "code": "for p in [(175,130),(325,100),(175,220),(325,220),(175,310),(325,310),(175,380),(325,380),(160,130),(335,130)]: print(p,robot.to_world('wrist',p))\nrobot.look('agentview',crop=(0,110,170,300),zoom=3)\nprint(robot.state())",
+     "from": 283,
+     "to": 283,
+     "seconds": 106.8
+    },
+    {
+     "code": "for p in [(15,135),(110,165),(100,185),(15,185),(10,200),(100,205),(100,225),(10,225),(10,245),(100,245),(10,270),(100,270),(10,290),(100,290)]: print(p,robot.to_world('agentview',p))\nrobot.look('wrist',marks=[('world',(0.660,-0.250,0.250),'current xy'),('world',(0.660,-0.250,0.300),'above')])",
+     "from": 283,
+     "to": 283,
+     "seconds": 116.8
+    },
+    {
+     "code": "m=robot.goto((0.660,-0.250,0.310),pitch=90,yaw=0); print(m)\nrobot.look('all',tile=True)\nif m.ok:\n print(robot.gripper('open'))\n print(robot.goto((0.660,-0.250,0.430)))\n robot.look('all',tile=True)",
+     "from": 283,
+     "to": 334,
+     "seconds": 126.8
+    }
+   ],
+   "task": "put the wine bottle on the rack",
+   "measure": [
+    "bottle to the rack",
+    "cm"
+   ],
+   "home": 57,
+   "parts": {
+    "first": {
+     "n": 83,
+     "poses": 0,
+     "left": 20916
+    },
+    "policy": {
+     "n": 519,
+     "poses": 21248,
+     "left": 152036
+    },
+    "restart": {
+     "n": 519,
+     "poses": 154112,
+     "left": 284900
+    },
+    "agent": {
+     "n": 335,
+     "poses": 286976,
+     "left": 371396
+    }
+   },
+   "still": [
+    [
+     0.0,
+     0.0,
+     0.875,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.912,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.922,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.922,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.26605,
+     -0.25101,
+     0.905,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    [
+     -0.25667,
+     0.20423,
+     0.905,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.25667,
+     0.20423,
+     0.905,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.02639,
+     -0.24412,
+     0.92,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "value": 372736,
+   "threshold": 373068,
+   "corrections": [
+    {
+     "step": 56,
+     "promised": 0.726,
+     "delivered": 0.756,
+     "short": false
+    },
+    {
+     "step": 72,
+     "promised": 0.422,
+     "delivered": -0.448,
+     "short": true
+    },
+    {
+     "step": 77,
+     "promised": 0.827,
+     "delivered": 0.001,
+     "short": true
+    }
+   ]
+  },
+  {
+   "episode": "t0_s17",
+   "stop": 87,
+   "endings": {
+    "policy": {
+     "success": false,
+     "steps": 513
+    },
+    "restart": {
+     "success": false,
+     "steps": 513
+    },
+    "agent": {
+     "success": true,
+     "steps": 237
+    }
+   },
+   "turns": [
+    {
+     "code": "print(robot.task)\nprint(robot.state())\nrobot.look('agentview', grid=True)\nprint(robot.find('agentview','drawer handle'))",
+     "from": 0,
+     "to": 0,
+     "seconds": 9.0
+    },
+    {
+     "code": "handles=robot.find('agentview','drawer handle')\nh=robot.measure(handles[1]); print(h)\nrobot.look('agentview',crop=(110,100,190,250),zoom=3,masks=[handles[1]])\nfor p in [(166,192),(160,185),(155,180),(170,200),(140,190)]: print(p,robot.to_world('agentview',p))",
+     "from": 0,
+     "to": 0,
+     "seconds": 14.9
+    },
+    {
+     "code": "print(robot.goto((0.406,-0.060,0.107),pitch=0,yaw=-90,roll=-90,grip='open',dry_run=True))\nprint(robot.goto((0.406,-0.159,0.107),pitch=0,yaw=-90,roll=-90,dry_run=True))",
+     "from": 0,
+     "to": 0,
+     "seconds": 19.9
+    },
+    {
+     "code": "m=robot.goto((0.406,-0.060,0.107),pitch=0,yaw=-90,roll=-90,grip='open'); print(m)\nrobot.look('all',tile=True)\nprint(robot.measure(h))",
+     "from": 0,
+     "to": 18,
+     "seconds": 25.2
+    },
+    {
+     "code": "print(robot.home())\nfor pitch in [15,30,45]:\n print(robot.goto((0.406,-0.158,0.106),pitch=pitch,yaw=-90,roll=-90,dry_run=True))\nprint(robot.goto((0.406,-0.070,0.140),pitch=30,yaw=-90,roll=-90,grip='open'))\nrobot.look('all',tile=True)",
+     "from": 18,
+     "to": 89,
+     "seconds": 33.6
+    },
+    {
+     "code": "wh=robot.find('wrist','drawer handle'); print(wh)\nrobot.look('wrist',grid=True,masks=wh)\nprint(robot.measure(h))",
+     "from": 89,
+     "to": 89,
+     "seconds": 38.4
+    },
+    {
+     "code": "wm=robot.find('wrist',at=(274,335)); print(wm)\nif wm: print(robot.measure(wm[0]))\nfor p in [(274,300),(274,335),(274,370),(274,400),(258,335)]: print(p,robot.to_world('wrist',p))\nrobot.look('wrist',masks=wm)",
+     "from": 89,
+     "to": 89,
+     "seconds": 44.7
+    },
+    {
+     "code": "m=robot.goto((0.405,-0.151,0.106),pitch=30,yaw=-90,roll=-90); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\nrobot.look('all',tile=True)",
+     "from": 89,
+     "to": 109,
+     "seconds": 50.9
+    },
+    {
+     "code": "g=robot.gripper('close'); print(g)\nrobot.look('wrist')\nif g.holding:\n print(robot.goto(by=(0,0.055,0)))\nrobot.look('all',tile=True)",
+     "from": 109,
+     "to": 134,
+     "seconds": 57.1
+    },
+    {
+     "code": "print(robot.state())\nprint(robot.measure(h))\nrobot.look('agentview',crop=(120,140,220,245),zoom=3)\nprint(robot.to_world('wrist',(260,330)))",
+     "from": 134,
+     "to": 134,
+     "seconds": 63.1
+    },
+    {
+     "code": "m=robot.goto((0.405,-0.151,0.106),pitch=15,yaw=-90,roll=-90,grip='open'); print(m)\nrobot.look('wrist')\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding: print(robot.goto(by=(0,0.055,0)))\nrobot.look('all',tile=True)",
+     "from": 134,
+     "to": 209,
+     "seconds": 72.8
+    },
+    {
+     "code": "print(robot.goto(by=(0,0.060,0)))\nrobot.look('all',tile=True)\nprint(robot.state())",
+     "from": 209,
+     "to": 232,
+     "seconds": 79.2
+    },
+    {
+     "code": "print(robot.goto(by=(0,0.060,0)))\nrobot.look('agentview')",
+     "from": 232,
+     "to": 237,
+     "seconds": 84.8
+    }
+   ],
+   "task": "open the middle layer of the drawer",
+   "measure": [
+    "drawer opened",
+    "cm"
+   ],
+   "home": 61,
+   "parts": {
+    "first": {
+     "n": 88,
+     "poses": 373400,
+     "left": 395576
+    },
+    "policy": {
+     "n": 514,
+     "poses": 395928,
+     "left": 525456
+    },
+    "restart": {
+     "n": 514,
+     "poses": 527512,
+     "left": 657040
+    },
+    "agent": {
+     "n": 238,
+     "poses": 659096,
+     "left": 719072
+    }
+   },
+   "still": [
+    [
+     0.0,
+     0.0,
+     0.875,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.912,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.922,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.922,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.26208,
+     -0.25423,
+     0.905,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    [
+     -0.26712,
+     0.20302,
+     0.905,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.26712,
+     0.20302,
+     0.905,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.03436,
+     -0.24415,
+     0.92,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "value": 720024,
+   "threshold": 720376,
+   "corrections": [
+    {
+     "step": 72,
+     "promised": 0.496,
+     "delivered": 0.323,
+     "short": false
+    },
+    {
+     "step": 77,
+     "promised": 0.385,
+     "delivered": -0.667,
+     "short": true
+    },
+    {
+     "step": 82,
+     "promised": 1.474,
+     "delivered": -0.288,
+     "short": true
+    }
+   ]
+  },
+  {
+   "episode": "t5_s18",
+   "stop": 62,
+   "endings": {
+    "policy": {
+     "success": false,
+     "steps": 538
+    },
+    "restart": {
+     "success": false,
+     "steps": 538
+    },
+    "agent": {
+     "success": true,
+     "steps": 94
+    }
+   },
+   "turns": [
+    {
+     "code": "print(robot.task)\nplate = robot.measure('plate')\nstove = robot.measure('stove')\nprint(plate)\nprint(stove)\nrobot.look('agentview', masks=plate.masks + stove.masks)",
+     "from": 0,
+     "to": 0,
+     "seconds": 9.0
+    },
+    {
+     "code": "px, py, _ = plate.center\nsx, sy, _ = stove.center\nm = robot.goto((px, py + 0.04, 0.11), pitch=90, yaw=0, grip='open')\nprint(m)\nif m.ok:\n    plate = robot.measure(plate)\n    print(plate)\nrobot.look('all', tile=True)",
+     "from": 0,
+     "to": 26,
+     "seconds": 15.9
+    },
+    {
+     "code": "px, py, _ = plate.center\nm = robot.goto((px, py + 0.05, 0.004), pitch=90, yaw=0)\nprint(m)\nif m.ok:\n    g = robot.gripper('close')\n    print(g)\n    if g.holding:\n        print(robot.goto(by=(0, 0, 0.10)))\nrobot.look('all', tile=True)",
+     "from": 26,
+     "to": 73,
+     "seconds": 23.8
+    },
+    {
+     "code": "print(robot.goto((sx + 0.19, sy + 0.02, 0.14)))\nrobot.look('all', tile=True)",
+     "from": 73,
+     "to": 94,
+     "seconds": 29.6
+    }
+   ],
+   "task": "push the plate to the front of the stove",
+   "measure": [
+    "plate to the stove's front",
+    "cm"
+   ],
+   "home": 37,
+   "parts": {
+    "first": {
+     "n": 63,
+     "poses": 720728,
+     "left": 736604
+    },
+    "policy": {
+     "n": 539,
+     "poses": 736856,
+     "left": 872684
+    },
+    "restart": {
+     "n": 539,
+     "poses": 874840,
+     "left": 1010668
+    },
+    "agent": {
+     "n": 95,
+     "poses": 1012824,
+     "left": 1036764
+    }
+   },
+   "still": [
+    [
+     0.0,
+     0.0,
+     0.875,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.912,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.922,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.66,
+     0.0,
+     0.922,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.02395,
+     -0.23101,
+     0.905,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    [
+     -0.25667,
+     0.20423,
+     0.905,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.25667,
+     0.20423,
+     0.905,
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.26361,
+     -0.26412,
+     0.92,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "value": 1037144,
+   "threshold": 1037396,
+   "corrections": [
+    {
+     "step": 30,
+     "promised": 0.018,
+     "delivered": 0.128,
+     "short": false
+    },
+    {
+     "step": 38,
+     "promised": 0.285,
+     "delivered": 0.074,
+     "short": false
+    },
+    {
+     "step": 45,
+     "promised": 0.3,
+     "delivered": 0.234,
+     "short": false
+    },
+    {
+     "step": 52,
+     "promised": 0.314,
+     "delivered": -0.06,
+     "short": true
+    },
+    {
+     "step": 57,
+     "promised": 0.272,
+     "delivered": 0.066,
+     "short": true
+    }
+   ]
+  }
+ ]
+}

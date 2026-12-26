@@ -1,0 +1,98 @@
+{
+ "episode": "t0_s17",
+ "stop": 87,
+ "endings": {
+  "policy": {
+   "success": false,
+   "steps": 513
+  },
+  "restart": {
+   "success": false,
+   "steps": 513
+  },
+  "agent": {
+   "success": true,
+   "steps": 237
+  }
+ },
+ "turns": [
+  {
+   "code": "print(robot.task)\nprint(robot.state())\nrobot.look('agentview', grid=True)\nprint(robot.find('agentview','drawer handle'))",
+   "from": 0,
+   "to": 0,
+   "seconds": 9.0
+  },
+  {
+   "code": "handles=robot.find('agentview','drawer handle')\nh=robot.measure(handles[1]); print(h)\nrobot.look('agentview',crop=(110,100,190,250),zoom=3,masks=[handles[1]])\nfor p in [(166,192),(160,185),(155,180),(170,200),(140,190)]: print(p,robot.to_world('agentview',p))",
+   "from": 0,
+   "to": 0,
+   "seconds": 14.9
+  },
+  {
+   "code": "print(robot.goto((0.406,-0.060,0.107),pitch=0,yaw=-90,roll=-90,grip='open',dry_run=True))\nprint(robot.goto((0.406,-0.159,0.107),pitch=0,yaw=-90,roll=-90,dry_run=True))",
+   "from": 0,
+   "to": 0,
+   "seconds": 19.9
+  },
+  {
+   "code": "m=robot.goto((0.406,-0.060,0.107),pitch=0,yaw=-90,roll=-90,grip='open'); print(m)\nrobot.look('all',tile=True)\nprint(robot.measure(h))",
+   "from": 0,
+   "to": 18,
+   "seconds": 25.2
+  },
+  {
+   "code": "print(robot.home())\nfor pitch in [15,30,45]:\n print(robot.goto((0.406,-0.158,0.106),pitch=pitch,yaw=-90,roll=-90,dry_run=True))\nprint(robot.goto((0.406,-0.070,0.140),pitch=30,yaw=-90,roll=-90,grip='open'))\nrobot.look('all',tile=True)",
+   "from": 18,
+   "to": 89,
+   "seconds": 33.6
+  },
+  {
+   "code": "wh=robot.find('wrist','drawer handle'); print(wh)\nrobot.look('wrist',grid=True,masks=wh)\nprint(robot.measure(h))",
+   "from": 89,
+   "to": 89,
+   "seconds": 38.4
+  },
+  {
+   "code": "wm=robot.find('wrist',at=(274,335)); print(wm)\nif wm: print(robot.measure(wm[0]))\nfor p in [(274,300),(274,335),(274,370),(274,400),(258,335)]: print(p,robot.to_world('wrist',p))\nrobot.look('wrist',masks=wm)",
+   "from": 89,
+   "to": 89,
+   "seconds": 44.7
+  },
+  {
+   "code": "m=robot.goto((0.405,-0.151,0.106),pitch=30,yaw=-90,roll=-90); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\nrobot.look('all',tile=True)",
+   "from": 89,
+   "to": 109,
+   "seconds": 50.9
+  },
+  {
+   "code": "g=robot.gripper('close'); print(g)\nrobot.look('wrist')\nif g.holding:\n print(robot.goto(by=(0,0.055,0)))\nrobot.look('all',tile=True)",
+   "from": 109,
+   "to": 134,
+   "seconds": 57.1
+  },
+  {
+   "code": "print(robot.state())\nprint(robot.measure(h))\nrobot.look('agentview',crop=(120,140,220,245),zoom=3)\nprint(robot.to_world('wrist',(260,330)))",
+   "from": 134,
+   "to": 134,
+   "seconds": 63.1
+  },
+  {
+   "code": "m=robot.goto((0.405,-0.151,0.106),pitch=15,yaw=-90,roll=-90,grip='open'); print(m)\nrobot.look('wrist')\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding: print(robot.goto(by=(0,0.055,0)))\nrobot.look('all',tile=True)",
+   "from": 134,
+   "to": 209,
+   "seconds": 72.8
+  },
+  {
+   "code": "print(robot.goto(by=(0,0.060,0)))\nrobot.look('all',tile=True)\nprint(robot.state())",
+   "from": 209,
+   "to": 232,
+   "seconds": 79.2
+  },
+  {
+   "code": "print(robot.goto(by=(0,0.060,0)))\nrobot.look('agentview')",
+   "from": 232,
+   "to": 237,
+   "seconds": 84.8
+  }
+ ]
+}

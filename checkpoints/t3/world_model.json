@@ -1,0 +1,12 @@
+{
+  "episodes": 200,
+  "transitions": 51648,
+  "updates_per_stage": 20000,
+  "seed": 0,
+  "last": {
+    "kappa": 16.0,
+    "update": 20000.0,
+    "loss": 1.101955771446228,
+    "lr": 3.0000001665495745e-05
+  }
+}

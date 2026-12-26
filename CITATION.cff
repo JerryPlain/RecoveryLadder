@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use RecoveryLadder or build on its ideas, please cite it as below. If you cite it, a star on the repository would be much appreciated."
+type: software
+title: "RecoveryLadder: How Much Help Does a Failing Robot Policy Need?"
+authors:
+  - family-names: Zhou
+    given-names: Shijie
+repository-code: "https://github.com/JerryPlain/RecoveryLadder"
+license: MIT
+version: 0.1.0
+date-released: 2026-12-26
+abstract: "RecoveryLadder asks for the least help that rescues a frozen robot policy about to fail, and whether the robot can tell by itself when one kind of help has stopped working. Around pi0.5 on LIBERO-Goal it climbs from small corrections planned in a learned world model, over a rule that ends them once two in a row deliver less than a quarter of what they promised, to a helper that takes over from that very step: the policy from a fresh start, or a robot-use agent that writes code."
+keywords:
+  - "robotics"
+  - "robot manipulation"
+  - "failure recovery"
+  - "vision-language-action models"
+  - "world models"
+  - "robot-use agents"
+  - "LIBERO"

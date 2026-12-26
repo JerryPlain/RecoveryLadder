@@ -1,0 +1,44 @@
+{
+ "episode": "t5_s18",
+ "stop": 62,
+ "endings": {
+  "policy": {
+   "success": false,
+   "steps": 538
+  },
+  "restart": {
+   "success": false,
+   "steps": 538
+  },
+  "agent": {
+   "success": true,
+   "steps": 94
+  }
+ },
+ "turns": [
+  {
+   "code": "print(robot.task)\nplate = robot.measure('plate')\nstove = robot.measure('stove')\nprint(plate)\nprint(stove)\nrobot.look('agentview', masks=plate.masks + stove.masks)",
+   "from": 0,
+   "to": 0,
+   "seconds": 9.0
+  },
+  {
+   "code": "px, py, _ = plate.center\nsx, sy, _ = stove.center\nm = robot.goto((px, py + 0.04, 0.11), pitch=90, yaw=0, grip='open')\nprint(m)\nif m.ok:\n    plate = robot.measure(plate)\n    print(plate)\nrobot.look('all', tile=True)",
+   "from": 0,
+   "to": 26,
+   "seconds": 15.9
+  },
+  {
+   "code": "px, py, _ = plate.center\nm = robot.goto((px, py + 0.05, 0.004), pitch=90, yaw=0)\nprint(m)\nif m.ok:\n    g = robot.gripper('close')\n    print(g)\n    if g.holding:\n        print(robot.goto(by=(0, 0, 0.10)))\nrobot.look('all', tile=True)",
+   "from": 26,
+   "to": 73,
+   "seconds": 23.8
+  },
+  {
+   "code": "print(robot.goto((sx + 0.19, sy + 0.02, 0.14)))\nrobot.look('all', tile=True)",
+   "from": 73,
+   "to": 94,
+   "seconds": 29.6
+  }
+ ]
+}

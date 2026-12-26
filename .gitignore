@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# what the scripts write: runs with their videos, states and features. What the README reports is kept in results/
+/runs/
+/runs_debug/
+*.out
+
+# installed or downloaded, never committed
+/external/
+/checkpoints/*/*
+!/checkpoints/*/*.json
+
+# editors and systems
+.DS_Store
+*.swp
+.vscode/
+.idea/

@@ -1,0 +1,301 @@
+/* RecoveryLadder: the stage, the rungs beside it, and the curve that is also the timeline. */
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 20px 32px;
+}
+.scenes {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  z-index: 3;
+  background: rgb(14 20 28 / 0.62);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.end {
+  position: absolute;
+  right: 22px;
+  top: 20px;
+  z-index: 3;
+  margin: 0;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: rgb(14 20 28 / 0.72);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--other);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.4s,
+    transform 0.4s var(--ease);
+}
+.end.is-on {
+  opacity: 1;
+  transform: none;
+}
+.end.is-good {
+  color: var(--good);
+}
+:root {
+  --good: #83c98f;
+}
+
+/* ---- the rungs, lit one after the other */
+.rungs {
+  display: flex;
+  flex-direction: column;
+  height: var(--stage-h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rungs li {
+  position: relative;
+  padding: 0 0 20px 46px;
+  color: var(--muted);
+  transition: color 0.35s;
+}
+.rungs li::before {
+  content: attr(data-n);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+  font-size: 15px;
+  font-weight: 600;
+  transition:
+    background 0.35s,
+    color 0.35s,
+    box-shadow 0.35s;
+}
+.rungs li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 14.5px;
+  top: 36px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--rule);
+}
+.rungs h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 620;
+  line-height: 30px;
+  color: inherit;
+}
+.rungs p {
+  margin: 1px 0 0;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.rungs li.is-on {
+  color: var(--text);
+}
+.rungs li.is-on h3 {
+  color: var(--ink);
+}
+.rungs li.is-on::before {
+  background: var(--gold);
+  box-shadow: none;
+  color: #10161f;
+}
+.rungs li.is-stop.is-on::before {
+  background: var(--other);
+}
+.rungs li.is-hand.is-on::before {
+  background: var(--ours);
+}
+.rungs li.is-hand {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.fixes {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.fixes th {
+  padding: 0 0 2px;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: right;
+  color: var(--muted);
+}
+.fixes td {
+  padding: 1px 0;
+  text-align: right;
+  color: var(--text);
+}
+.fixes :first-child {
+  text-align: left;
+}
+.fixes tr[hidden] {
+  display: table-row;
+  visibility: hidden;
+}
+.fixes .good {
+  font-weight: 600;
+  color: var(--good);
+}
+.fixes .bad {
+  font-weight: 600;
+  color: var(--other);
+}
+.who {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.who button {
+  padding: 0 14px;
+}
+.who button[data-to="agent"].is-on {
+  background: var(--ours);
+  color: #0e141c;
+}
+.said {
+  margin-top: 10px !important;
+}
+.code {
+  flex: 1;
+  min-height: 0;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(6 10 15 / 0.62);
+  font:
+    12.5px/1.5 ui-monospace,
+    "SF Mono",
+    "Cascadia Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #c4d6ea;
+}
+.code[hidden] {
+  display: none;
+}
+
+/* ---- the timeline */
+.time {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 26px;
+}
+.time canvas {
+  display: block;
+  width: 100%;
+  height: 158px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+/* ---- two ways to fail, two kinds of help */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 64px;
+  margin-top: 36px;
+}
+.kind h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 620;
+  color: var(--ink);
+}
+.kind > p {
+  margin: 4px 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.bars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 0;
+  font-size: 16px;
+}
+.bars dt {
+  color: var(--text);
+}
+.bars dd {
+  margin: 0;
+}
+.bars i {
+  display: block;
+  height: 8px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--c, var(--other)) calc(var(--v) * 1%), rgb(255 255 255 / 0.07) 0);
+}
+.bars b {
+  min-width: 4.4em;
+  text-align: right;
+  font-weight: 600;
+  color: var(--c, var(--other));
+}
+.bars em {
+  font-style: normal;
+  color: var(--faint);
+}
+
+@media (max-width: 1080px) {
+  .play {
+    grid-template-columns: 1fr;
+  }
+  .rungs {
+    height: auto;
+  }
+  .code {
+    height: 150px;
+    flex: none;
+  }
+}
+@media (max-width: 760px) {
+  .scenes {
+    left: 10px;
+    top: 10px;
+    right: 10px;
+    justify-content: center;
+  }
+  .seg button {
+    padding: 0 11px;
+    font-size: 14.5px;
+  }
+  .end {
+    top: 62px;
+    right: 14px;
+  }
+  .time {
+    gap: 14px;
+  }
+  .kinds {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .bar__me {
+    white-space: nowrap;
+  }
+  .bar__links {
+    gap: 12px;
+  }
+}

@@ -1,0 +1,225 @@
+<div align="center">
+
+# RecoveryLadder
+
+**How much help does a failing robot policy need?**
+
+[![Python](https://img.shields.io/badge/python-3.8%20%C2%B7%203.11-3776AB?logo=python&logoColor=white)](#1--install)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org)
+[![Policy](https://img.shields.io/badge/policy-%CF%800.5%2C%20frozen-6f42c1)](https://github.com/Physical-Intelligence/openpi)
+[![Benchmark](https://img.shields.io/badge/benchmark-LIBERO%20%C2%B7%20LIBERO--PRO-2a9d8f)](#two-ways-to-fail)
+[![Tests](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="A robot fails to put a bottle on a rack that has moved; small corrections stop helping; from that moment three helpers try, and the agent succeeds"/></a>
+
+<sub>One recorded episode. The rack and the cabinet have traded places, and π0.5 reaches for where the rack used to be. Two small corrections
+in a row fall short of their promise, so the robot stops trusting them. From that very step three helpers try: the policy itself, the
+policy from a fresh start, and an agent that looks and writes code. <a href="docs/assets/hero.mp4">Full video</a>.</sub>
+
+**[Interactive demo](https://jerryplain.github.io/RecoveryLadder/)** · **[Weights](https://github.com/JerryPlain/RecoveryLadder/releases/tag/weights-v1.0)** ·
+**[Video](docs/assets/hero.mp4)**
+
+[Method](#method) · [Two ways to fail](#two-ways-to-fail) · [Results](#results) · [Limits](#what-it-does-not-show) · [Getting started](#getting-started) · [Citation](#citation)
+
+</div>
+
+A trained robot policy is about to fail. What is the **least help** that rescues it: a nudge, a fresh start, or an agent that looks again and
+writes code? And can the robot **tell by itself** when one kind of help has stopped working? RecoveryLadder climbs one rung at a time around
+a policy that is never changed, and measures what each rung is worth from the very same moment.
+
+<p align="center"><img src="docs/assets/overview.png" width="100%" alt="The ladder: the policy acts, small corrections, stop, hand over"/></p>
+
+- **Knowing when to stop pays.** Over four tasks, π0.5 alone succeeds in 54.2 % of the episodes, with corrections to the end in 61.8 %, and
+  with corrections that know when to stop in **66.3 %**, making **81 % fewer** of them.
+- **Different failures need different help.** If the arm merely starts askew, a fresh start rescues 28 of 40 stopped failures. If things
+  have traded places, it rescues 0 of 60, and an agent **40 of 60**.
+- **The same moment for everyone.** A stopped episode is played back bit for bit, so that any number of helpers start from exactly the state,
+  controller and gripper that the policy left behind.
+- **The first rung, in the open.** An independent reimplementation of [Back on Track](https://arxiv.org/abs/2610.19579): value ensemble, world
+  model and planner, with trained weights for four tasks.
+
+## Method
+
+**1 · The policy acts.** [π0.5](https://github.com/Physical-Intelligence/openpi) with its released LIBERO weights. Nothing here ever trains it.
+
+**2 · Small corrections.** An ensemble of five value networks reads how far the policy is from success at every step. When the value rises above a
+threshold that falls with time, a planner searches in a learned world model for the correction of the policy's next actions, about a
+centimetre in size, that brings the value down the most. Five steps of it are executed, then the policy goes on.
+
+**3 · Stop.** A correction comes with a promise: the drop of the value that the world model imagined. Five steps later the real drop is known.
+
+$$\text{share delivered} = \frac{V(s_t) - V(s_{t+5})}{V(s_t) - V(\hat{s}_{t+5})}$$
+
+If two in a row deliver **less than a quarter**, small corrections are over for this episode. It is the ratio test of trust-region methods,
+asked not of the size of a step but of a kind of help. It needs nothing that the first two rungs do not already compute.
+
+<p align="center"><img src="docs/assets/stop_rule.png" width="100%" alt="The value over one episode, its threshold, three corrections with what they promised and delivered, and the stop"/></p>
+
+<sub>The episode of the video. The first correction delivers what it promised. The next two do not, and the rule stops them at step 82.</sub>
+
+**4 · Hand over.** From the step of the stop, someone else has the arm:
+
+| | what it does | what it costs |
+|---|---|---|
+| **π0.5 goes on** | the same policy, left alone | nothing |
+| **Fresh start** | lets go, returns to the home pose, and the policy tries again | some 50 steps |
+| **Agent** | [Fast-RUA](https://github.com/roboterax/Fast-RUA): looks through both cameras, measures objects, writes and runs code | two minutes, two GPUs |
+
+Every formula and setting, and each choice that the Back on Track paper leaves open: [`docs/architecture.md`](docs/architecture.md).
+
+## Two ways to fail
+
+<p align="center"><img src="docs/assets/settings.png" width="100%" alt="The usual scene, the askew start, and the swapped scene"/></p>
+
+| Setting | What changes | Episodes per task | Tasks |
+|---|---|---|---|
+| **Askew** | Back on Track's perturbation: the arm's joints start twisted, objects are up to 4 cm off | 200 train · 300 validation · 300 test | t0, t3, t5, t9 |
+| **Swapped** | [LIBERO-PRO](https://github.com/Zxy-MLlab/LIBERO-PRO)'s position swap: same instruction, but what it needs stands elsewhere | 20 (seeds 0 to 19) | t0, t3, t5, t9 |
+
+An episode is defined by its task, split and index alone, down to the policy's sampling noise. Run on its own, it comes out the same.
+
+## Results
+
+All numbers are on **validation** episodes and recomputed from the ledgers in [`results/`](results) by one script.
+
+### Small corrections, and when to stop them
+
+<p align="center"><img src="docs/assets/results.png" width="100%" alt="Success per task for the policy alone, with corrections, and with corrections that stop; and the number of corrections"/></p>
+
+| askew, 300 episodes per task | π0.5 alone | + corrections | + corrections that stop |
+|---|:---:|:---:|:---:|
+| t0 · open the middle drawer | 57.7 | **90.0** | 86.0 |
+| t3 · open the top drawer, put the bowl inside | **46.7** | 40.0 | 44.7 |
+| t5 · push the plate to the stove | 60.3 | 49.7 | **63.0** |
+| t9 · put the wine bottle on the rack | 52.0 | 67.3 | **71.3** |
+| **mean success (%)** ↑ | 54.2 | 61.8 | **66.3** |
+| corrections made ↓ | 0 | 21,432 | **4,074** |
+
+- **Stopping beats never stopping** by 4.5 points (95 % interval 2.9 to 6.2) and the policy alone by 12.1 (9.0 to 15.1), paired by episode.
+- **Corrections can hurt.** Without the rule they make two of the four tasks worse than no help at all. The rule wins back most of the loss
+  on t3 and all of it on t5, for four points on t0.
+- **It is not free of harm.** Against the policy alone, 263 of 550 failures became successes and 118 of 650 successes became failures.
+
+### After the stop
+
+<p align="center"><img src="docs/assets/helpers.png" width="100%" alt="Stopped failures rescued by each helper, askew and swapped"/></p>
+
+| stopped failures rescued | askew (t0, t3, t5, t9) | swapped (t0, t5, t9) |
+|---|:---:|:---:|
+| π0.5 goes on | 2 / 40 | 0 / 60 |
+| fresh start | **28 / 40** | 0 / 60 |
+| agent, general model not trained for robots | – | 1 / 60 |
+| agent, Fast-RUA | – | **40 / 60** |
+
+- **Askew, the policy only lost its way.** Put back at its start, it mostly succeeds. An agent would be too much help.
+- **Swapped, it knows the way to the wrong place.** Alone it fails all 60 of these episodes, and the first rung stops itself in all 60. It
+  takes someone who looks again.
+- **Tools are not enough.** The same tools in the hands of a general 27-billion-parameter model rescue one episode of 60.
+
+Per task, with intervals and times: [`results/tables.md`](results/tables.md).
+
+## What it does not show
+
+- **A rescue counts when LIBERO says so**, which can be before the hand has let go. Asked again after the hand has opened and risen, **18 of the 40**
+  still count: 9 of 11 plates, 4 of 12 bottles, and 5 of 17 drawers, which all stay open but slip back below LIBERO's mark (`scripts/let_go.py`).
+- **The agent has practised.** Fast-RUA's training data contains these swapped tasks, at seeds between 0 and 9. It rescues 20 of 30 there and 20 of 30 on
+  seeds 10 to 19, but that is still "an agent that knows such scenes", not "any agent".
+- **On swapped t3 the policy needs no help**: it succeeds in 20 of 20, in 14 with corrections, and in 18 with corrections that stop.
+- **Counting does almost as well.** Simply giving up after the eighth correction tells failures from successes about as reliably as the rule. The
+  rule knows some 16 steps earlier.
+- **Validation, simulation, four tasks.** "Two in a row" was chosen on earlier runs of the same validation episodes; stopping after one shortfall does
+  equally well on average (66.5 %). Only the first rung without the rule has been run on test episodes, for t0: 58.7 % to 92.0 %. That split was used
+  twice; an earlier value network gave 90.0 %.
+
+## Getting started
+
+Step 1 needs no GPU and step 4 no installation beyond this package. The others were run on NVIDIA A40s under Slurm; every job is a plain Python
+script that runs without it too.
+
+#### 1 · Install
+
+```bash
+git clone https://github.com/JerryPlain/RecoveryLadder.git && cd RecoveryLadder
+bash setup/install.sh                 # openpi with LIBERO, LIBERO-PRO's scenes, π0.5: pinned versions, into external/
+bash setup/fetch_weights.sh           # the first rung for four tasks, 0.6 GB
+bash setup/check.sh                   # is everything in place?
+source setup/env.sh
+```
+
+The simulator needs Python 3.8 (`$LIBERO_PYTHON`), the models 3.11 (`$MODELS_PYTHON`). The scripts start the servers they need by themselves.
+
+#### 2 · Climb the first rungs
+
+```bash
+"$LIBERO_PYTHON" scripts/evaluate.py --setting askew --split val --tasks 9 --limit 20 --tag t9_policy
+"$LIBERO_PYTHON" scripts/evaluate.py --setting askew --split val --tasks 9 --limit 20 --tag t9_ladder --correct checkpoints
+```
+
+Each run writes one folder under `runs/`, with videos, tables, and every state and action. Add `--never-stop` for Back on Track as it is.
+
+#### 3 · Hand over
+
+```bash
+"$LIBERO_PYTHON" scripts/evaluate.py --setting swapped --split dev --tasks 9 --tag t9_ladder --correct checkpoints
+"$LIBERO_PYTHON" scripts/hand_over.py --source runs/swapped/evaluate/*_t9_ladder --to restart --draw 20 --tag t9_restart
+bash setup/install.sh agent           # Fast-RUA; says which models to fetch by hand
+sbatch slurm/agent.sbatch --source runs/swapped/evaluate/*_t9_ladder --draw 20 --tag t9_agent
+```
+
+#### 4 · Regenerate the tables and figures (CPU, seconds)
+
+```bash
+pip install -e ".[report]"
+python scripts/report/tables.py       # results/tables.md, from the per-episode ledgers
+python scripts/report/figures.py      # docs/assets
+```
+
+#### 5 · Train the first rung for another task
+
+Play 200 training episodes, encode them, train five value networks and a world model: under a day on one A40. Every command is in
+[`docs/reproduce.md`](docs/reproduce.md).
+
+## Repository structure
+
+```
+RecoveryLadder/
+├── src/recoveryladder/
+│   ├── correct/        value, world model, planner, alarm: the first rung
+│   ├── stop.py         the rule that ends it
+│   ├── handover/       an episode taken over where it stands; the adapter to Fast-RUA
+│   └── loop.py         one episode, step for step as openpi's own client runs it
+├── scripts/            evaluate, hand over, train; report/ makes every table, figure and the video
+├── results/            per-episode ledgers, the tables, three recorded episodes
+├── checkpoints/        how the released weights were made, and their checksums
+├── setup/  slurm/      pinned installation; the jobs
+├── docs/               architecture, reproduction, the demo page
+└── tests/              no GPU, data or weights needed
+```
+
+## What comes next
+
+- **All ten tasks** of LIBERO-Goal, and the test episodes, once every rule is fixed.
+- **From rescue to skill**: keep what an agent did once, and use it without the agent the next time.
+- **A real robot**: a Franka arm.
+
+## Citation
+
+```bibtex
+@software{zhou2026recoveryladder,
+  author = {Zhou, Shijie},
+  title  = {{RecoveryLadder}: How Much Help Does a Failing Robot Policy Need?},
+  url    = {https://github.com/JerryPlain/RecoveryLadder},
+  year   = {2026},
+}
+```
+
+If you cite it, a ⭐ on the repository would be much appreciated. Issues and pull requests are welcome.
+
+## Acknowledgements and license
+
+Built on [openpi](https://github.com/Physical-Intelligence/openpi) and its π0.5, [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO),
+[LIBERO-PRO](https://github.com/Zxy-MLlab/LIBERO-PRO), [Fast-RUA](https://github.com/roboterax/Fast-RUA),
+[SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) and [DINO-WM](https://github.com/gaoyuezhou/dino_wm). The first rung
+follows [Back on Track](https://arxiv.org/abs/2610.19579); this reimplementation is independent of its authors, and so are its mistakes. Code and
+weights under the [MIT License](LICENSE); what comes from others is listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

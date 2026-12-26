@@ -1,0 +1,14 @@
+{
+  "member": 4,
+  "epochs": 5000,
+  "episodes": 200,
+  "successes": 117,
+  "states": 43979,
+  "last": {
+    "stage": 2.0,
+    "epoch": 5000.0,
+    "bellman": 1.271373776035034e-06,
+    "boundary": 8.380914096051129e-08,
+    "lr": 5.000000000066723e-06
+  }
+}

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recoveryladder"
+version = "0.1.0"
+description = "How much help does a failing robot policy need? Small corrections first, and an agent once they stop helping."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Shijie Zhou"}]
+keywords = ["robotics", "manipulation", "failure recovery", "vision-language-action", "world model", "robot-use agent", "LIBERO"]
+# 3.8 because LIBERO's environment is; the models run in openpi's, which is 3.11 (setup/install.sh)
+requires-python = ">=3.8"
+dependencies = ["numpy>=1.22", "pyyaml>=5.4"]
+
+[project.optional-dependencies]
+simulator = ["scipy", "imageio"]            # with LIBERO, robosuite and openpi-client
+models = ["torch>=2.0", "transformers"]     # with openpi
+report = ["matplotlib>=3.8", "pillow>=10"]
+dev = ["pytest>=7", "ruff>=0.4", "scipy"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-p no:hydra_pytest"         # LIBERO brings hydra, whose plugin does not load there
+
+[tool.ruff]
+line-length = 140
+target-version = "py38"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_agent.py" = ["E402"]                        # it needs Fast-RUA on the path first
+"scripts/agent_check.py" = ["E702", "F821"]             # cells for the agent's shell, where `robot` exists

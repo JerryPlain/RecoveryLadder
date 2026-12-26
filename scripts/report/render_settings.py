@@ -1,0 +1,28 @@
+"""Draw how the same task begins as the policy learned it, askew, and swapped, for the figure of the settings.
+
+    python scripts/report/render_settings.py t9_val012 t9_s18 --out <folder>
+
+Runs with LIBERO's Python, like render_moment.py.
+"""
+import argparse
+from pathlib import Path
+
+import imageio
+import numpy as np
+
+from render_moment import SMALL, Scene
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("askew", help="an episode of the askew setting")
+    parser.add_argument("swapped", help="an episode of the swapped setting")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    for name, scene in (("usual", Scene(args.askew, perturbed=False)), ("askew", Scene(args.askew)), ("swapped", Scene(args.swapped))):
+        imageio.imwrite(args.out / f"start_{name}.png", np.asarray(scene.picture(SMALL, 196)))
+
+
+if __name__ == "__main__":
+    main()
