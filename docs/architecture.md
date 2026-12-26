@@ -113,3 +113,13 @@ state. From there, whoever takes over steps the same simulator, for as many step
   Its language model writes Python against a small robot interface; its segmentation model measures the objects it names. `handover/agent.py`
   answers in the place of its simulator, so that the agent starts from the true moment and every step is recorded. Only what differs between two versions of
   robosuite is adapted there.
+
+<p align="center"><img src="assets/harness.png" width="100%" alt="The agent's loop. It reads the rules, the task, the pictures and what its last code gave back; a language model writes Python; the code looks, measures and moves. Below, the stopped episode stands in for Fast-RUA's own simulator."/></p>
+
+| In the figure | Whose | Where |
+|---|---|---|
+| **1** Read: the rules, the robot's functions, the task | Fast-RUA | its prompts, given word for word |
+| The language model | Fast-RUA | its released weights; for the comparison, those of Qwen3.8, from which they were trained |
+| **2** Write: the closed Python session | Fast-RUA | its sandbox; up to 60 replies in 30 minutes |
+| **3** Act: look, measure, move | Fast-RUA | its robot functions, with SAM 3 for the outlines |
+| The episode, from the very step of the stop | ours | `handover/agent.py` in the place of its simulator, `scripts/hand_over.py` around it |

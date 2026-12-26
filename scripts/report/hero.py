@@ -1,8 +1,9 @@
-"""The video at the top of the README: one failing episode, the rule that ends the small corrections, and three helpers from that moment.
+"""The video at the top of the README: when a small correction is enough, and when it takes an agent.
 
     python scripts/report/hero.py --frames <folder of render_moment.py>          writes docs/assets/hero.mp4 and hero.gif
 
-Every scene, value and line of code is from the recording in results/moments. Runs with the models' Python.
+Two acts of the same task (storyboard.py), then the counts. In each act both pictures are the same episode until one of them gets the help that it
+needs. Every scene, value and line of code is from the recordings in results/moments, every count from results. Runs with the models' Python.
 """
 import argparse
 import subprocess
@@ -14,10 +15,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import storyboard as story
-from recoveryladder.correct.alarm import smoothed, threshold
 from recoveryladder.runs import REPO
+from tables import ledger
 
 W, H = 1280, 720
+PW, PH, TOP, X = 624, 476, 92, {"left": 12, "right": 644}                          # the two pictures
+CARD_SECONDS, FADE = 4.4, 0.4
 BG, CARD, RULE = (14, 20, 28), (22, 31, 43), (44, 55, 70)
 INK, TEXT, MUTED = (238, 241, 245), (172, 180, 191), (118, 128, 141)
 BLUE, RED, GOLD, GREEN = (111, 171, 236), (240, 131, 148), (236, 186, 85), (131, 201, 143)
@@ -41,13 +44,11 @@ def blend(colour, over, share):
     return tuple(round(a * share + b * (1 - share)) for a, b in zip(colour, over))
 
 
-def picture(folder, name, i, size):
-    """A rendered scene; while an ending stands still, its last one."""
-    path = folder / f"{name}_{i:04d}.jpg"
-    while not path.exists():
+def scene(folder, act, side, i):
+    """A rendered picture; while the scene stands still, the last one."""
+    while not (path := folder / f"act{act}_{side}_{i:04d}.jpg").exists():
         i -= 1
-        path = folder / f"{name}_{i:04d}.jpg"
-    return Image.open(path).convert("RGB").resize(size, Image.LANCZOS)
+    return Image.open(path).convert("RGB").resize((PW, PH), Image.LANCZOS)
 
 
 def rounded(image, picture, xy, radius=14):
@@ -56,155 +57,219 @@ def rounded(image, picture, xy, radius=14):
     image.paste(picture, xy, mask.resize(picture.size, Image.LANCZOS))
 
 
-def curve(image, box, values, corrections, step, stop):
-    """The value until ``step`` against the alarm's threshold, with the five steps of every correction shaded."""
-    x0, y0, x1, y1 = box
-    scale = 3                                                                              # drawn larger, for smooth lines
-    layer = Image.new("RGB", ((x1 - x0) * scale, (y1 - y0) * scale), CARD)
+def paths(image, folder, act, side, share):
+    """The hand's next steps, drawn over the close picture where the two part: the policy's, and on the right the corrected ones."""
+    plan = np.load(folder / f"act{act}.npz")
+    at, distance, azimuth, elevation = plan["camera"][:3], plan["camera"][3], *np.radians(plan["camera"][4:])
+    ahead = np.array([np.cos(elevation) * np.cos(azimuth), np.cos(elevation) * np.sin(azimuth), np.sin(elevation)])
+    right = np.cross(ahead, (0, 0, 1)) / np.linalg.norm(np.cross(ahead, (0, 0, 1)))
+    up, f, k = np.cross(right, ahead), PH / 2 / np.tan(np.radians(plan["fovy"]) / 2), 3
+
+    def project(points):
+        rays = points - (at - distance * ahead)
+        return np.c_[PW / 2 + f * (rays @ right) / (rays @ ahead), PH / 2 - f * (rays @ up) / (rays @ ahead)] * k
+
+    layer = Image.new("RGBA", (PW * k, PH * k), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-
-    def at(t, v):
-        return (t / stop * (x1 - x0 - 12) * scale, (1.12 - v) / 1.5 * (y1 - y0) * scale)
-
-    for t, *_ in corrections:
-        if step >= t:
-            left, right = at(t, 0)[0], at(min(t + 5, step), 0)[0]
-            d.rectangle((left, 0, max(right, left + 3), layer.height), fill=blend(GOLD, CARD, 0.24))
-    d.line([at(0, 0), at(stop, 0)], fill=RULE, width=scale)
-    ts = np.linspace(0, stop, 120)
-    for a, b in list(zip(ts, ts[1:]))[::2]:
-        d.line([at(a, threshold(a)), at(b, threshold(b))], fill=MUTED, width=int(1.6 * scale))
-    whole = int(step)
-    line = [at(t, values[t]) for t in range(whole + 1)]
-    if whole + 1 < len(values):
-        line.append(at(step, values[whole] + (step - whole) * (values[whole + 1] - values[whole])))
-    if len(line) > 1:
-        d.line(line, fill=BLUE, width=int(2.6 * scale), joint="curve")
-    x, y = line[-1]
-    d.ellipse((x - 5 * scale, y - 5 * scale, x + 5 * scale, y + 5 * scale), fill=BLUE)
-    image.paste(layer.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+    for name, colour, alpha in (("left", RED, 255 if side == "left" else 110), ("right", GOLD, 255))[:1 if side == "left" else 2]:
+        line = project(plan[name])
+        line = line[:max(2, round(share * len(line)))]
+        for width, shade in ((9 * k, (14, 20, 28, alpha // 3)), (5 * k, (*colour, alpha))):
+            d.line([tuple(p) for p in line], fill=shade, width=width, joint="curve")
+        way = line[-1] - line[max(0, len(line) - 4)]
+        way = way / (np.linalg.norm(way) + 1e-6)
+        across = np.array([-way[1], way[0]])
+        d.polygon([tuple(line[-1] + 13 * k * way), tuple(line[-1] + 8 * k * across), tuple(line[-1] - 8 * k * across)], fill=(*colour, alpha))
+    image.alpha_composite(layer.resize((PW, PH), Image.LANCZOS))
 
 
-def before(folder, i, step, data, about):
-    """The policy fails; two rungs watch. ``i`` is the frame, ``step`` the episode's step."""
-    image, stop, values = Image.new("RGB", (W, H), BG), about["stop"], smoothed(data["values"])
-    image.paste(picture(folder, "first", i, (860, 720)), (0, 0))
-    d = ImageDraw.Draw(image)
-    d.rectangle((860, 0, W, H), fill=CARD)
-    x, right = 890, W - 30
-    write(d, (x, 32), "Put the wine bottle on the rack", 26, INK, "Semibold")
-    write(d, (x, 70), "The rack and the cabinet have traded places.", 17, MUTED, "It")
-
-    y, made, begun = 118, [c for c in data["corrections"] if step >= c[0] + 5], [c for c in data["corrections"] if step >= c[0]]
-    acting = not begun or len(made) == len(begun) and step < stop
-    rung(d, x, y, "1", "\u03c00.5 acts", "a frozen policy, trained on the usual layout", acting)
-    y += 70
-    rung(d, x, y, "2", "Small corrections", "when the value gets too high; about 1 cm each", len(begun) > len(made))
-    y += 66
-    write(d, (x + 48, y), "drop of the value", 15, MUTED)
-    write(d, (right - 92, y), "promised", 15, MUTED, anchor="ra")
-    write(d, (right, y), "delivered", 15, MUTED, anchor="ra")
-    y += 24
-    for k, (at, promised, found, share, _) in enumerate(data["corrections"]):
-        if step < at:
-            break
-        now = float(data["values"][int(at)])                                  # both drops are measured from the correction's own step
-        write(d, (x + 48, y), f"step {int(at)}", 18, TEXT)
-        write(d, (right - 92, y), f"{now - promised:.2f}", 18, TEXT, anchor="ra")
-        if step >= at + 5:
-            write(d, (right, y), f"{now - found:+.2f}".replace("-", "\u2212"), 18, GREEN if share >= 0.25 else RED, "Semibold", "ra")
-        else:
-            write(d, (right, y), "\u2026", 18, MUTED, anchor="ra")
-        y += 27
-    y = 372
-    rung(d, x, y, "3", "Stop", "two in a row fell short: this needs other help", step >= stop, RED)
-    write(d, (x, 462), "value: how far from success", 16, BLUE)
-    write(d, (right, 462), "alarm threshold", 16, MUTED, anchor="ra")
-    curve(image, (x, 490, right + 12, 672), values, data["corrections"], step, stop)
-    write(d, (right, 682), f"step {int(step)}", 16, MUTED, anchor="ra")
-    return image
+def chip(d, x, y, text, colour, size=20):
+    """A label on a picture."""
+    wide = d.textlength(text, font=font(size, "Semibold"))
+    d.rounded_rectangle((x, y, x + wide + 28, y + size + 18), 9, fill=(*BG, 225))
+    d.rectangle((x + 11, y + 10, x + 14, y + size + 8), fill=colour)
+    write(d, (x + 21, y + 6), text, size, INK, "Semibold")
 
 
-def rung(d, x, y, number, title, line, on, colour=GOLD):
-    d.ellipse((x, y + 2, x + 32, y + 34), fill=colour if on else None, outline=colour if on else RULE, width=2)
-    write(d, (x + 16, y + 18), number, 17, BG if on else MUTED, "Semibold", "mm")
-    write(d, (x + 48, y - 2), title, 21, INK if on else TEXT, "Semibold")
-    write(d, (x + 48, y + 26), line, 15.5, TEXT if on else MUTED)
+def promise(d, x, y, about, colour_of, wide=250):
+    """One correction: two bars, what it promised and what it delivered."""
+    step, promised, delivered = about
+    write(d, (x, y), f"step {step}: drop of the value", 16, MUTED)
+    for k, (name, value, colour) in enumerate((("promised", promised, MUTED), ("delivered", delivered, colour_of))):
+        low = y + 25 + 25 * k
+        write(d, (x, low - 1), name, 17, TEXT)
+        if value is None:
+            continue
+        d.rounded_rectangle((x + 78, low + 5, x + 78 + max(3, wide * max(value, 0)), low + 17), 3, fill=colour)
+        write(d, (x + 86 + max(3, wide * max(value, 0)), low - 1), f"{value:.2f}".replace("-", "\u2212"), 17, INK, "Semibold")
 
 
-def after(folder, i, steps, about):
-    """Three helpers from the same moment."""
-    image = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(image)
-    write(d, (W / 2, 26), "The same moment, handed to three helpers", 30, INK, "Semibold", "ma")
-    over = all(steps[e][i] >= about["endings"][e]["steps"] for e in story.ENDINGS)
-    titles = {"policy": "\u03c00.5 goes on", "restart": "Back to the start, \u03c00.5 again", "agent": "An agent writes code"}
-    total = {"policy": "0 of 60", "restart": "0 of 60", "agent": "40 of 60"}
-    side, gap = 408, 14
-    for k, e in enumerate(story.ENDINGS):
-        x, y, step, end = 14 + k * (side + gap), 82, steps[e][i], about["endings"][e]
-        done, colour = step >= end["steps"], GREEN if end["success"] else RED
-        rounded(image, picture(folder, e, i, (side, side)), (x, y))
-        if done:
-            d.rounded_rectangle((x, y, x + side - 1, y + side - 1), 14, outline=colour, width=4)
-        write(d, (x + 4, y + side + 12), titles[e], 23, BLUE if e == "agent" else INK, "Semibold")
-        said = (("on the rack" if end["success"] else "out of steps") if done else f"+{int(step)} steps")
-        write(d, (x + side - 4, y + side + 15), said, 19, colour if done else MUTED, "Semibold" if done else "Regular", "ra")
+def played(folder, act, i, plan, data, about, frames):
+    """Frame ``i`` of an act."""
+    left, right, close = frames[i]
+    steps, part, ends = {"left": left, "right": right}, about["stop"], {s: about["endings"][plan[s]] for s in ("left", "right")}
+    image = Image.new("RGBA", (W, H), (*BG, 255))
+    d = ImageDraw.Draw(image, "RGBA")
+    title, line = TITLES[act]
+    d.ellipse((20, 24, 62, 66), fill=GOLD if act == 1 else BLUE)
+    write(d, (41, 44), str(act), 23, BG, "Bold", "mm")
+    write(d, (78, 14), title, 30, INK, "Semibold")
+    write(d, (79, 52), line, 19, TEXT)
+    write(d, (W - 22, 18), "\u201cPut the wine bottle on the rack\u201d", 20, TEXT, "It", "ra")
+    parted = left > part or right > part
+    waiting = next(k for k, f in enumerate(frames) if f[0] >= part)                                  # the pause where the two part
+    for side in ("left", "right"):
+        shown = scene(folder, act, side, i).convert("RGBA")
+        if act == 1 and not parted and i >= waiting:
+            paths(shown, folder, act, side, min(1, (i - waiting) / 18))
+        if act == 2 and side == "right" and not parted and i >= waiting + 6:
+            shown = Image.alpha_composite(shown, Image.new("RGBA", shown.size, (*BG, 120)))
+        rounded(image, shown, (X[side], TOP))
+        x, over = X[side], steps[side] >= part + ends[side]["steps"] - 1.5
+        name, colour = NAMES[act][side]
+        if not parted and not (act == 1 and i >= waiting):
+            name, colour = SAME[act]
+        chip(d, x + 12, TOP + 12, name, colour)
+        write(d, (x + PW - 14, TOP + PH - 12), f"step {int(steps[side])}", 17, INK, "Semibold", "rs")
+        if act == 2 and side == "right" and not parted and i >= waiting + 6:
+            write(d, (x + PW / 2, TOP + PH / 2 - 12), "Stop", 64, RED, "Bold", "mm")
+            write(d, (x + PW / 2, TOP + PH / 2 + 38), "small corrections will not do", 23, INK, "Semibold", "mm")
         if over:
-            write(d, (x + 4, y + side + 50), total[e], 44, colour, "Semibold")
-            write(d, (x + 4, y + side + 104), "stopped failures rescued", 18, TEXT)
-        elif e == "agent":
-            turn = [t for t in about["turns"] if t["from"] <= step][-1]
-            code(d, (x, y + side + 48, x + side, H - 18), turn["code"])
-        else:
-            what = {"policy": "the same policy, left alone", "restart": "lets go, returns to the start pose, tries again"}[e]
-            write(d, (x + 4, y + side + 46), what, 17, MUTED, "It")
-            write(d, (x + 4, y + side + 92), "steps left", 15, MUTED)
-            write(d, (x + side - 4, y + side + 92), str(int(end["steps"] - step)), 15, TEXT, anchor="ra")
-            d.rounded_rectangle((x + 4, y + side + 118, x + side - 4, y + side + 124), 3, fill=CARD)
-            if end["steps"] - step > 8:
-                d.rounded_rectangle((x + 4, y + side + 118, x + 4 + (side - 8) * (1 - step / end["steps"]), y + side + 124), 3, fill=MUTED)
-    return image
+            good = ends[side]["success"]
+            d.rounded_rectangle((x, TOP, x + PW - 1, TOP + PH - 1), 14, outline=GREEN if good else RED, width=5)
+            word = "on the rack" if good else "failed"
+            wide = d.textlength(word, font=font(26, "Bold"))
+            d.rounded_rectangle((x + PW - wide - 48, TOP + 12, x + PW - 12, TOP + 54), 10, fill=GREEN if good else RED)
+            write(d, (x + PW - 30, TOP + 32), word, 26, BG, "Bold", "rm")
+    below(d, act, i, steps, part, parted, waiting, data, about)
+    return image.convert("RGB")
+
+
+TITLES = {1: ("The arm starts askew", "\u03c00.5 knows the way. It only starts off it."), 2: ("The rack has moved", "\u03c00.5 goes on to where the rack used to be.")}
+SAME = {1: ("the same start, the same policy", MUTED), 2: ("small corrections", GOLD)}
+NAMES = {1: {"left": ("\u03c00.5 alone", RED), "right": ("one small correction", GOLD)},
+         2: {"left": ("more small corrections", GOLD), "right": ("an agent takes over", BLUE)}}
+
+
+def below(d, act, i, steps, part, parted, waiting, data, about):
+    """What is said under the pictures."""
+    y, left, right = TOP + PH + 14, X["left"] + 4, X["right"] + 4
+    drops = [(int(c[0]), float(data["values"][int(c[0])] - c[1]), float(data["values"][int(c[0])] - c[2])) for c in data["corrections"]]
+    if act == 1:
+        if i < waiting:
+            write(d, (left, y), "Two copies of one episode. Watch the bottle.", 22, TEXT, "Semibold")
+            return
+        write(d, (left, y), "The hand goes too low" if parted else "The way it is about to go", 22, INK if parted else RED, "Semibold")
+        if parted:
+            write(d, (left, y + 30), "and pushes the bottle over." if steps["left"] < 298 else "and pushes the bottle over. In the end it drops it.", 22, INK, "Semibold")
+        step, promised, delivered = drops[0]
+        write(d, (right, y), "Only five steps corrected, and it can grasp" if parted else "The corrected way: 5 cm higher", 22, INK if parted else GOLD, "Semibold")
+        promise(d, right, y + 38, (step, promised, delivered if steps["right"] >= part + 5 else None), GREEN)
+        if steps["right"] >= part + 12:
+            write(d, (right + 372, y + 64), "Promise kept.", 24, GREEN, "Semibold")
+        return
+    now = steps["left"]
+    if now < drops[0][0]:
+        write(d, (left, y), "Two copies of one episode, both with small corrections.", 22, TEXT, "Semibold")
+    if not parted:
+        for k, (step, promised, delivered) in enumerate(drops):
+            if now >= step:
+                come = now >= step + 5
+                promise(d, left + 330 * k, y, (step, promised, delivered if come else None), GREEN if delivered >= promised / 4 else RED, wide=120)
+                if come:
+                    kept = delivered >= promised / 4
+                    write(d, (left + 330 * k + 78, y + 78), "kept" if kept else "broken", 20, GREEN if kept else RED, "Semibold")
+        if i >= waiting + 6:
+            write(d, (W - 22, y + 24), "Two broken promises", 24, RED, "Semibold", "ra")
+            write(d, (W - 22, y + 56), "in a row", 24, RED, "Semibold", "ra")
+        return
+    made = sum(now >= c for c in about["endings"]["correct"]["corrections"])
+    write(d, (left, y + 2), str(made), 50, GOLD, "Bold")
+    write(d, (left + 72, y + 8), "small corrections. They mend the way", 22, INK, "Semibold")
+    write(d, (left + 72, y + 38), "to where the rack used to be.", 22, INK, "Semibold")
+    turn = [t for t in about["turns"] if t["from"] <= max(0, steps["right"] - part)][-1]
+    code(d, (right - 4, y - 4, right + PW - 4, H - 10), turn["code"])
 
 
 def code(d, box, text):
     """The code that runs right now."""
     x0, y0, x1, y1 = box
     d.rounded_rectangle(box, 10, fill=CARD)
-    for k, line in enumerate([part for part in text.split("\n") if part.strip()][:7]):
-        write(d, (x0 + 14, y0 + 11 + 17.5 * k), line if len(line) <= 51 else line[:50] + "\u2026", 12.5, TEXT, "Mono")
+    for k, line in enumerate([part for part in text.split("\n") if part.strip()][:6]):
+        write(d, (x0 + 14, y0 + 11 + 17.5 * k), line if len(line) <= 79 else line[:78] + "\u2026", 12.5, TEXT, "Mono")
+
+
+def counts():
+    """What the last picture reports, from the ledgers: rescued and tried, by small corrections and after the stop, in both settings."""
+    after = ledger("after_the_stop")
+
+    def share(rows, column):
+        return f"{sum(int(r[column]) for r in rows)} of {len(rows)}"
+
+    return (share([r for r in ledger("askew_val") if not int(r["policy"])], "ladder"),
+            share([r for r in after if (r["setting"], r["to"]) == ("askew", "restart")], "success"),
+            share([r for r in after if (r["setting"], r["to"]) == ("swapped", "agent")], "success"),
+            share([r for r in ledger("swapped_dev") if not int(r["policy"])], "ladder"))
+
+
+def takeaway(folder, frames):
+    """The last picture: the two acts, and how often it went like that."""
+    image = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(image)
+    corrected, restarted, agent, moved = counts()
+    write(d, (W / 2, 24), "How much help does it take?", 38, INK, "Semibold", "ma")
+    parts = (("It only lost its way", "A small correction can be enough.", GOLD, (corrected, "failures, by small corrections"), (restarted, "of the rest, by a fresh start")),
+             ("The world has changed", "It takes an agent that looks again.", BLUE, (agent, "failures, by an agent"), (moved, "by small corrections")))
+    for k, (what, answer, colour, count, other) in enumerate(parts):
+        x = X["left" if k == 0 else "right"]
+        d.rounded_rectangle((x, 92, x + PW, 610), 16, fill=CARD)
+        shown = scene(folder, k + 1, "right", len(frames[k]) - 1)
+        rounded(image, shown.crop((0, 100, PW, 100 + 250)), (x, 92), 16)
+        d.rectangle((x, 338, x + PW, 344), fill=colour)
+        write(d, (x + 26, 362), what, 24, TEXT)
+        write(d, (x + 26, 394), answer, 30, INK, "Semibold")
+        write(d, (x + 26, 456), count[0], 50, colour, "Bold")
+        write(d, (x + 26, 522), count[1], 20, TEXT)
+        write(d, (x + 340, 474), other[0], 32, TEXT, "Semibold")
+        write(d, (x + 340, 522), other[1], 20, MUTED)
+        write(d, (x + 26, 568), ("rescued, four tasks, arm askew, validation episodes", "rescued, three tasks, furniture swapped, development episodes")[k], 16, MUTED, "It")
+    write(d, (W / 2, 640), "The robot can tell when small corrections will not do: they no longer deliver what they promise.", 24, INK, "Semibold", "ma")
+    return image
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--frames", type=Path, required=True)
-    parser.add_argument("--stills", type=Path, help="only a few pictures, into this folder")
+    parser.add_argument("--stills", type=int, nargs="+", help="only these frames, as docs/assets would never keep them: into --frames/stills")
     args = parser.parse_args()
-    data, about = story.moment()
-    first, second = story.first_part(data, about), story.second_part(about)
-    n, total, fade = len(first), len(first) + len(second["agent"]), round(story.FADE * story.FPS)
+    moments, frames = [story.moment(a["episode"]) for a in story.ACTS], [story.timeline(a) for a in story.ACTS]
+    last = takeaway(args.frames, frames)
+    lengths, fade = [*map(len, frames), round(CARD_SECONDS * story.FPS)], round(FADE * story.FPS)
 
-    def frame(i):
-        if i < n:
-            return before(args.frames, i, first[i], data, about)
-        image = after(args.frames, i - n, second, about)
-        return Image.blend(before(args.frames, n - 1, first[-1], data, about), image, (i - n + 1) / fade) if i - n < fade else image
+    def part(k, i):
+        return last if k == 2 else played(args.frames, k + 1, i, story.ACTS[k], *moments[k], frames[k])
+
+    def frame(n):
+        k = 0
+        while n >= lengths[k]:
+            n, k = n - lengths[k], k + 1
+        return Image.blend(part(k - 1, lengths[k - 1] - 1), part(k, n), (n + 1) / fade) if k and n < fade else part(k, n)
 
     if args.stills:
-        args.stills.mkdir(parents=True, exist_ok=True)
-        for i in (30, 95, n - 5, n + 90, n + 150, total - 5):
-            frame(i).save(args.stills / f"still_{i:04d}.png")
+        (args.frames / "stills").mkdir(exist_ok=True)
+        for n in args.stills:
+            frame(n).save(args.frames / "stills" / f"still_{n:04d}.png")
         return
     assets, ffmpeg = REPO / "docs" / "assets", imageio_ffmpeg.get_ffmpeg_exe()
     raw = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(story.FPS), "-i", "-"]
     process = subprocess.Popen([*raw, "-c:v", "libx264", "-crf", "20", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                                 str(assets / "hero.mp4")], stdin=subprocess.PIPE)
-    for i in range(total):
-        process.stdin.write(frame(i).tobytes())
+    for n in range(sum(lengths)):
+        process.stdin.write(frame(n).tobytes())
     process.stdin.close()
     assert process.wait() == 0
     subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(assets / "hero.mp4"), "-vf",                 # still walls keep it small
-                    "hqdn3d=3:2:8:8,fps=8,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=224:stats_mode=full[p];"
+                    "hqdn3d=4:3:9:9,fps=7,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=224:stats_mode=full[p];"
                     "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle", str(assets / "hero.gif")], check=True)
 
 

@@ -11,10 +11,11 @@ One row per episode, and everything the README reports is computed from these fi
 | `askew_test_t0.csv` | 300: task 0, test | `policy` and `correct` only |
 | `swapped_dev.csv` | 80: tasks 0, 3, 5, 9 of the swapped setting, seeds 0 to 19 | as `askew_val.csv` |
 | `after_the_stop.csv` | 320: stopped failures, once per helper | `to` (who took over), `success`, `stop` (the step), `steps` and `turns` taken after it, `seconds`; `holds` (rescues of the agent): does it still count after the hand has let go? |
-| `moments/` | 3 of them, step by step | the simulator's states, values and corrections up to the stop and under each helper, and the agent's code: what the video and the demo page replay |
+| `moments/` | 4 of them, step by step | the simulator's states, values and corrections up to the step where the endings part and in each of them, and the agent's code: what the video and the demo page replay; `t9_s18_pictures/` is what the agent saw |
 
 **How to read `holds`.** LIBERO ends an episode as soon as its rule is met. `scripts/let_go.py` plays each rescue again to that step, opens the
 hand for 15 steps, raises it for 25, waits for 20, and asks the rule again. The bottle (t9) falls if it was still being held. The drawer (t0) counts as
 open from 14 cm; raising the hand pulls it back a little, so that only 5 of 17 still count although all 17 stay open by 9 to 16 cm.
 
-**Three recorded episodes, not three typical ones.** The moments were chosen among the agent's rescues that hold, at seeds outside its training data.
+**Four recorded episodes, not four typical ones.** The three swapped ones were chosen among the agent's rescues that hold, at seeds outside its training data.
+`t9_val260` was chosen among the 22 failures of its task that a single correction turns into a success, because the difference is easy to see.

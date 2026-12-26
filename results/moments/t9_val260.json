@@ -1,0 +1,17 @@
+{
+ "episode": "t9_val260",
+ "stop": 64,
+ "endings": {
+  "policy": {
+   "success": false,
+   "steps": 236
+  },
+  "correct": {
+   "success": true,
+   "steps": 64,
+   "corrections": [
+    64
+   ]
+  }
+ }
+}

@@ -1,4 +1,4 @@
-"""The README's figures, from the ledgers in results/, one recorded episode, and scenes drawn by render_moment.py and render_settings.py.
+"""The README's figures, from the ledgers in results/, one recorded episode, and scenes drawn by render_stills.py.
 
     python scripts/report/figures.py                      the figures that need numbers only
     python scripts/report/figures.py --scenes <folder>    all of them
@@ -24,55 +24,50 @@ OUT = REPO / "docs" / "assets"
 SHORT = {0: "open the\ndrawer", 3: "bowl into\nthe drawer", 5: "push\nthe plate", 9: "bottle on\nthe rack"}
 
 
-def overview(scenes):
-    """The four rungs, each a card a little higher than the one before."""
-    data, about = story.moment()
-    steps = story.first_part(data, about)
-    fig, ax = canvas(3.72)
-    w, h, gap, rise = 22.3, 33.2, 3.4, 3.5
+def takeaway(scenes):
+    """How much help it took, by the way the policy failed: the smallest help that does it is in colour."""
+    fig, ax = canvas(3.68)
+    after = ledger("after_the_stop")
 
-    def scene(name, i):
-        return plt.imread(scenes / f"{name}_{i:04d}.jpg")
+    def rescued(rows, name="success"):
+        return sum(int(r[name]) for r in rows), len(rows)
 
-    last = max(int(p.stem.split("_")[1]) for p in scenes.glob("agent_*.jpg"))
-    cards = [("policy", "1", "The policy acts", "\u03c00.5, frozen. It never saw rack\nand cabinet trade places.",
-              scene("first", int(np.argmin(np.abs(steps - 24))))),
-             ("correct", "2", "Small corrections", "An alarm rings; a planner in a\nworld model nudges the hand.",
-              scene("first", int(np.argmin(np.abs(steps - 74))))),
-             ("stop", "3", "Stop", "Two in a row delivered less\nthan a quarter of the promise.", None),
-             ("ladder", "4", "Hand over", "To a fresh start, or to an agent\nthat looks and writes code.", scene("agent", last))]
-    for k, (kind, number, title, text, image) in enumerate(cards):
-        x, y = 0.4 + k * (w + gap), 0.4 + k * rise
-        card(ax, x, y, w, h, kind)
-        colour = C[kind] if kind in C else C["policy"]
-        if image is not None:
-            picture(ax, image, x + 1, y + h - 1 - 20, w - 2, 20)
-        else:
-            promises(ax, x + 1.6, y + h - 19.6, w - 3.2, 17.2, data)
-        ax.text(x + 1.4, y + 9.4, number, fontsize=13.5, fontweight="bold", color=colour, va="center")
-        ax.text(x + 4.1, y + 9.4, title, fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
-        ax.text(x + 1.4, y + 6.9, text, fontsize=8.5, color=C["text"], va="top", linespacing=1.45)
-        if k < 3:
-            arrow(ax, (x + w + 0.2, y + h / 2 + 4), (x + w + gap - 0.1, y + h / 2 + 4 + 1.2), lw=1.6)
-    save(fig, OUT / "overview", pad=0.04)
+    def corrected(setting):
+        return rescued([r for r in ledger(setting) if not int(r["policy"])], "ladder")
 
+    def helped(setting, to):
+        return rescued([r for r in after if (r["setting"], r["to"]) == (setting, to)])
 
-def promises(ax, x, y, w, h, data):
-    """Bars of what each correction of the episode promised and delivered."""
-    now = np.array([data["values"][int(c[0])] for c in data["corrections"]])
-    promised, found = now - data["corrections"][:, 1], now - data["corrections"][:, 2]
-    zero, unit, bar = y + h * 0.42, h * 0.5, w / 9.5
-    ax.plot([x, x + w], [zero, zero], color=C["muted"], lw=0.8, zorder=2)
-    for k, (p, f) in enumerate(zip(promised, found)):
-        left = x + w * (0.06 + 0.32 * k)
-        good = f >= 0.25 * p
-        ax.add_patch(plt.Rectangle((left, zero), bar, p * unit, facecolor="white", edgecolor=C["muted"], lw=0.9, ls=(0, (2.5, 1.8)), zorder=3))
-        ax.add_patch(plt.Rectangle((left + bar + 0.4, zero), bar, f * unit, facecolor=C["good"] if good else C["policy"], lw=0, zorder=3))
-        if abs(f) < 0.02:
-            ax.plot([left + bar + 0.4, left + 2 * bar + 0.4], [zero, zero], color=C["policy"], lw=2.4, zorder=4)
-        ax.text(left + bar + 0.2, y - 0.1, f"step {int(data['corrections'][k][0])}", ha="center", va="bottom", fontsize=7.4, color=C["muted"])
-    ax.text(x, y + h + 0.4, "promised", fontsize=7.9, color=C["muted"], va="top")
-    ax.text(x + 8.2, y + h + 0.4, "and delivered", fontsize=7.9, color=C["ink"], fontweight="semibold", va="top")
+    left, w, gap, h = (39.6, 60.2, 80.8), 19.2, 1.4, 15.8
+    for x, title, text in zip(left, ("Small corrections", "A fresh start", "An agent"),
+                              ("a planner nudges the hand", "lets go, goes home, \u03c00.5 again", "looks, measures, writes code")):
+        ax.text(x + 1.2, 41.2, title, fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
+        ax.text(x + 1.2, 38.5, text, fontsize=8.4, color=C["text"], va="center")
+    ax.text(0.4, 41.2, "Why it fails", fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
+    arrow(ax, (39.8, 35.7), (99.6, 35.7), lw=1.2)
+    ax.text(69.7, 35.7, "  more help  ", fontsize=8.6, style="italic", color=C["muted"], ha="center", va="center", bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5}, zorder=4)
+    rows = (("askew", "It lost its way", "The arm starts askew. \u03c00.5\nknows the task, but misses\nby a few centimetres.", "askew_val", {0: "correct", 1: "ladder"}),
+            ("swapped", "The world has changed", "Rack and cabinet have traded\nplaces. \u03c00.5 goes to where\nthe rack used to be.", "swapped_dev", {2: "ladder"}))
+    for k, (setting, title, text, name, enough) in enumerate(rows):
+        y = 17.4 - k * (h + gap)
+        picture(ax, plt.imread(scenes / f"fails_{setting}.png"), 0.4, y, h, h)
+        ax.text(17.8, y + h - 2.0, title, fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
+        ax.text(17.8, y + h - 4.3, text, fontsize=8.6, color=C["text"], va="top", linespacing=1.45)
+        for i, (x, count, of) in enumerate(zip(left, (corrected(name), helped(setting, "restart"), helped(setting, "agent")),
+                                               ("of its failures", "of those it stopped on", "of those it stopped on"))):
+            kind = enough.get(i)
+            card(ax, x, y, w, h, kind or "stop")
+            good, tried = count
+            colour = C[kind] if kind else C["muted"]
+            if not tried:
+                ax.text(x + 1.4, y + h / 2, "not run yet", fontsize=10, style="italic", color=C["muted"], va="center")
+                continue
+            ax.text(x + 1.4, y + 10.9, f"{100 * good / tried:.0f} %", fontsize=21 if kind else 17, fontweight="bold", color=colour, va="center")
+            ax.text(x + 1.4, y + 6.6, f"{good} of {tried} rescued,", fontsize=8.8, color=C["ink"] if kind else C["text"], va="center")
+            ax.text(x + 1.4, y + 4.5, of, fontsize=8.4, color=C["text"], va="center")
+            ax.add_patch(plt.Rectangle((x + 1.4, y + 1.6), w - 2.8, 0.9, facecolor="white", lw=0))
+            ax.add_patch(plt.Rectangle((x + 1.4, y + 1.6), (w - 2.8) * good / tried, 0.9, facecolor=colour, lw=0))
+    save(fig, OUT / "takeaway", pad=0.04)
 
 
 def settings(scenes):
@@ -150,39 +145,14 @@ def results():
     save(fig, OUT / "results")
 
 
-def helpers():
-    """Who still rescues a stopped failure, by the way it failed."""
-    apply()
-    rows = ledger("after_the_stop")
-    who = (("policy", "\u03c00.5 goes on"), ("restart", "back to the start,\n\u03c00.5 again"), ("agent", "agent"))
-    fig, axes = plt.subplots(1, 2, figsize=(W, 1.95), sharey=True, gridspec_kw={"wspace": 0.12})
-    for ax, setting, title, least in ((axes[0], "askew", "Askew", "restart"), (axes[1], "swapped", "Swapped", "agent")):
-        for k, (to, _) in enumerate(who):
-            mine = column([r for r in rows if r["setting"] == setting and r["to"] == to], "success") if any(
-                r["setting"] == setting and r["to"] == to for r in rows) else None
-            ax.barh(k, 100, 0.42, color=C["grid"], zorder=2)
-            if mine is None:
-                ax.text(2, k, "not run", va="center", fontsize=9, color=C["muted"], style="italic", zorder=4)
-                continue
-            ax.barh(k, 100 * mine.mean(), 0.42, color=C["ladder"] if to == least else C["muted"], zorder=3)
-            ax.text(103, k, f"{mine.sum()} of {len(mine)}", va="center", fontsize=10, color=C["ink"] if to == least else C["text"],
-                    fontweight="bold" if to == least else "normal")
-        ax.set_title(title, loc="left", fontsize=11.6, fontweight="bold", color=C["ink"], pad=5)
-        ax.set(xlim=(0, 122), ylim=(2.5, -0.5), yticks=range(3), xticks=())
-        ax.set_yticklabels([label for _, label in who], color=C["text"], fontsize=9.8)
-        ax.grid(False)
-        ax.spines[["left", "bottom"]].set_visible(False)
-    save(fig, OUT / "helpers")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--scenes", type=Path)
     args = parser.parse_args()
-    for figure in (stop_rule, results, helpers):
+    for figure in (stop_rule, results):
         figure()
     if args.scenes:
-        overview(args.scenes)
+        takeaway(args.scenes)
         settings(args.scenes)
 
 

@@ -14,8 +14,9 @@ import numpy as np
 import storyboard
 from recoveryladder import episodes, loop
 
-BIG, SMALL = (1290, 1080), (816, 816)                          # width and height drawn; hero.py shows them at 1 / 1.5 and 1 / 2
-VIEWS = {BIG: ((-0.07, -0.03, 1.05), 1.12, -23), SMALL: ((-0.07, -0.03, 1.10), 1.22, -20)}       # looked at, distance, elevation
+SIZE = (936, 714)                                                                # drawn at 1.5 times what hero.py shows
+TABLE = ((-0.07, -0.03, 1.10), 1.22, 196, -20)                                   # looked at, distance, azimuth, elevation
+CLOSE = (0.42, 0.58)                                                             # distance of the close view in each act
 
 
 class Scene:
@@ -48,33 +49,62 @@ class Scene:
         mujoco.mj_normalizeQuat(self.model, self.data.qpos)
         self.sim.forward()
 
-    def picture(self, size, camera):
-        """``camera`` is the azimuth of ours, or the name of one of the robot's."""
+    def hand(self, states, steps):
+        """Where the point between the fingers is at these steps."""
+        path = []
+        for step in steps:
+            self.put(states, step)
+            path.append(np.array(self.sim.data.get_site_xpos("gripper0_grip_site")))
+        return np.array(path)
+
+    def picture(self, size, camera=TABLE):
+        """``camera`` is (looked at, distance, azimuth, elevation), or the name of one of the robot's."""
         if size not in self.renderers:
             self.renderers[size] = mujoco.Renderer(self.model, size[1], size[0])
         if not isinstance(camera, str):
             ours = mujoco.MjvCamera()
-            ours.lookat[:], ours.distance, ours.elevation = VIEWS[size]
-            ours.azimuth, camera = camera, ours
+            ours.lookat[:], ours.distance, ours.azimuth, ours.elevation = camera
+            camera = ours
         self.renderers[size].update_scene(self.data, camera, self.option)
         return self.renderers[size].render()
+
+
+def between(near, share):
+    """The camera on its way from the whole table to ``near``."""
+    return tuple(np.array(a, float) + share * (np.array(b, float) - np.array(a, float)) for a, b in zip(TABLE, near))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--part", type=int, nargs=2, default=(0, 1), metavar=("K", "N"), help="only every N-th picture, from the K-th")
+    parser.add_argument("--act", type=int, choices=(1, 2), help="only this act")
+    parser.add_argument("--only", type=int, nargs="*", help="only these frames of each act")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    data, about = storyboard.moment()
-    first, second = storyboard.first_part(data, about), storyboard.second_part(about)
-    jobs = [("first", i, step, BIG, 208 - 12 * i / len(first)) for i, step in enumerate(first)]
-    for ending, steps in second.items():
-        jobs += [(ending, i, step, SMALL, 196) for i, step in enumerate(steps) if i == 0 or step != steps[i - 1]]
-    scene = Scene(about["episode"])
-    for name, i, step, size, azimuth in jobs[args.part[0]::args.part[1]]:
-        scene.put(data[name], step)
-        imageio.imwrite(args.out / f"{name}_{i:04d}.jpg", np.asarray(scene.picture(size, azimuth)), quality=95)
+    jobs = []
+    for number, act in enumerate(storyboard.ACTS):
+        if args.act not in (None, number + 1):
+            continue
+        frames = storyboard.timeline(act)
+        for side, column in (("left", 0), ("right", 1)):
+            shown = frames[:, [column, 2]]
+            jobs += [(number, side, i, *shown[i]) for i in range(len(shown))                          # a picture that stands still is drawn once
+                     if (i in args.only if args.only else i == 0 or not np.allclose(shown[i], shown[i - 1]))]
+    scenes = {}
+    for number, side, i, step, close in jobs[args.part[0]::args.part[1]]:
+        act = storyboard.ACTS[number]
+        if number not in scenes:
+            data, about = storyboard.moment(act["episode"])
+            scene, whole = Scene(act["episode"]), {s: storyboard.states(data, act[s]) for s in ("left", "right")}
+            ahead = {s: scene.hand(whole[s], about["stop"] + np.arange(storyboard.STEPS_AHEAD + 1)) for s in whole}
+            near = (ahead["left"][0], CLOSE[number], 215, -14)
+            scenes[number] = scene, whole, near
+            if args.part[0] == 0:                              # for hero.py, which draws the hand's two paths over the picture
+                np.savez(args.out / f"act{number + 1}.npz", fovy=scene.model.vis.global_.fovy, camera=np.hstack(near), **ahead)
+        scene, whole, near = scenes[number]
+        scene.put(whole[side], step)
+        imageio.imwrite(args.out / f"act{number + 1}_{side}_{i:04d}.jpg", np.asarray(scene.picture(SIZE, between(near, close))), quality=95)
 
 
 if __name__ == "__main__":

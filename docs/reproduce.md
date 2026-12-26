@@ -69,17 +69,19 @@ These read the ledgers in [`results/`](../results), so they need none of the abo
 ## 4 · The video and the demo page
 
 ```bash
-python scripts/report/moments.py t9_s18 --first <run> --policy <run> --restart <run> --agent <run>       # one episode, collected
-for k in $(seq 0 11); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_moment.py --out frames --part $k 12 & done; wait
-MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_settings.py t5_val277 t9_s18 --out frames
+python scripts/report/moments.py t9_s18 --first <run> --ending policy=<run> restart=<run> agent=<run> correct=<run>     # one episode, collected
+python scripts/report/moments.py t9_val260 --at 64 --first <run> --ending policy=<run> correct=<run>                   # the video's first act
+for k in $(seq 0 23); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_moment.py --out frames --part $k 24 & done; wait
 "$MODELS_PYTHON" scripts/report/hero.py --frames frames                 # docs/assets/hero.mp4 and .gif
-"$MODELS_PYTHON" scripts/report/figures.py --scenes frames              # with the two figures that show scenes
-"$MODELS_PYTHON" scripts/report/pipeline.py --scenes frames             # the figure of the method
+MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_stills.py t5_val277 --out stills
+"$MODELS_PYTHON" scripts/report/figures.py --scenes stills              # with the two figures that show scenes
+"$MODELS_PYTHON" scripts/report/pipeline.py --scenes stills             # the figure of the method
+"$MODELS_PYTHON" scripts/report/harness.py                              # the figure of the agent
 "$LIBERO_PYTHON" scripts/report/export_demo.py t9_s18 t0_s17 t5_s18     # docs/demo/data
 python -m http.server -d docs                                           # the page, at localhost:8000
 ```
 
-The three episodes are in [`results/moments`](../results/moments), so all but the first line work without any run.
+The four episodes are in [`results/moments`](../results/moments), so all but the first two lines work without any run.
 
 ## 5 · Train the first rung
 

@@ -174,7 +174,8 @@ def main():
         bodies = bodies or export_scene(scene)
         moving = [b for b in bodies if scene.model.body_weldid[mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, b)] != 0]
         measure = GOAL[int(episode[1])]
-        entry = {**about, "task": scene.env.language_instruction, "measure": measure[:2], "home": int(data["home"]), "parts": {}}
+        entry = {**about, "task": scene.env.language_instruction, "measure": measure[:2], "home": int(data["home"]), "parts": {},
+                 "endings": {name: how for name, how in about["endings"].items() if name in PARTS}}
         for part in PARTS:
             where, left = poses(scene, data[part], bodies)
             packed = np.concatenate([where[..., :3] / METRES, where[..., 3:]], -1)

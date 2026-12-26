@@ -11,11 +11,11 @@
 [![Tests](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/RecoveryLadder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="A robot fails to put a bottle on a rack that has moved; small corrections stop helping; from that moment three helpers try, and the agent succeeds"/></a>
+<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="Two recorded episodes. With the arm askew, the policy alone pushes the bottle over, while one small correction lets it grasp. With the rack moved, 47 small corrections fail, while an agent that takes over at the stop succeeds."/></a>
 
-<sub>One recorded episode. The rack and the cabinet have traded places, and π0.5 reaches for where the rack used to be. Two small corrections
-in a row fall short of their promise, so the robot stops trusting them. From that very step three helpers try: the policy itself, the
-policy from a fresh start, and an agent that looks and writes code. <a href="docs/assets/hero.mp4">Full video</a>.</sub>
+<sub>Two recorded episodes. <b>1</b> The arm starts askew: five corrected steps, the hand 5 cm higher, and the policy finishes on its own.
+<b>2</b> The rack has moved: 47 corrections mend the way to the wrong place, while an agent, called in when two promises in a row are broken,
+looks again and succeeds. <a href="docs/assets/hero.mp4">Full video</a>.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/RecoveryLadder/)** · **[Weights](https://github.com/JerryPlain/RecoveryLadder/releases/tag/weights-v1.0)** ·
 **[Video](docs/assets/hero.mp4)**
@@ -24,16 +24,18 @@ policy from a fresh start, and an agent that looks and writes code. <a href="doc
 
 </div>
 
-A trained robot policy is about to fail. What is the **least help** that rescues it: a nudge, a fresh start, or an agent that looks again and
-writes code? And can the robot **tell by itself** when one kind of help has stopped working? RecoveryLadder climbs one rung at a time around
-a policy that is never changed, and measures what each rung is worth from the very same moment.
+A trained robot policy is about to fail. **When is a small correction enough, and when does it take an agent?** RecoveryLadder climbs one rung
+at a time around a policy that is never changed, and measures what each kind of help is worth from the very same moment.
 
-<p align="center"><img src="docs/assets/overview.png" width="100%" alt="The ladder: the policy acts, small corrections, stop, hand over"/></p>
+<p align="center"><img src="docs/assets/takeaway.png" width="100%" alt="How much help it takes. When the policy lost its way, small corrections rescue 263 of 550 failures and a fresh start 28 of 40 of those it stopped on. When the world has changed, both rescue 0 of 60, and an agent 40 of 60."/></p>
 
-- **Knowing when to stop pays.** Over four tasks, π0.5 alone succeeds in 54.2 % of the episodes, with corrections to the end in 61.8 %, and
-  with corrections that know when to stop in **66.3 %**, making **81 % fewer** of them.
-- **Different failures need different help.** If the arm merely starts askew, a fresh start rescues 28 of 40 stopped failures. If things
-  have traded places, it rescues 0 of 60, and an agent **40 of 60**.
+- **It lost its way: a small correction can be enough.** The policy knows the task and only strays from its path. Corrections of about a centimetre
+  a step rescue 263 of its 550 failures, 128 of them with one or two. Where they do not, starting over mostly does.
+- **The world has changed: it takes an agent.** Small corrections mend the way, not the destination. Up to 55 of them in an episode rescue
+  none of 60. An agent that looks again rescues **40 of 60**.
+- **Broken promises tell when small corrections will not do.** Every correction promises a drop of the distance to success. If two in a row deliver
+  less than a quarter of it, the robot stops correcting. That alone lifts success from 61.8 % to **66.3 %** (π0.5 alone: 54.2 %), with **81 %
+  fewer** corrections.
 - **The same moment for everyone.** A stopped episode is played back bit for bit, so that any number of helpers start from exactly the state,
   controller and gripper that the policy left behind.
 - **The first rung, in the open.** An independent reimplementation of [Back on Track](https://arxiv.org/abs/2610.19579): value ensemble, world
@@ -65,7 +67,7 @@ asked not of the size of a step but of a kind of help. It needs nothing that the
 
 <p align="center"><img src="docs/assets/stop_rule.png" width="100%" alt="The value over one episode, its threshold, three corrections with what they promised and delivered, and the stop"/></p>
 
-<sub>The episode of the video. The first correction delivers what it promised. The next two do not, and the rule stops them at step 82.</sub>
+<sub>The second episode of the video. The first correction delivers what it promised. The next two do not, and the rule stops them at step 82.</sub>
 
 **d · Hand over.** From the step of the stop, someone else has the arm:
 
@@ -74,6 +76,15 @@ asked not of the size of a step but of a kind of help. It needs nothing that the
 | **π0.5 goes on** | the same policy, left alone | nothing |
 | **Fresh start** | lets go, returns to the home pose, and the policy tries again | some 50 steps |
 | **Agent** | [Fast-RUA](https://github.com/roboterax/Fast-RUA): looks through both cameras, measures objects, writes and runs code | two minutes, two GPUs |
+
+### Inside the agent
+
+<p align="center"><img src="docs/assets/harness.png" width="100%" alt="The agent's loop. It reads the rules, the task, the pictures and what its last code gave back; a language model writes Python; the code looks, measures and moves. Below, the stopped episode stands in for Fast-RUA's own simulator."/></p>
+
+The agent is [Fast-RUA](https://github.com/roboterax/Fast-RUA) as released, and not only its weights: its instructions, its Python session, its robot
+functions, its segmentation model and its motions are used unchanged. Ours is the blue box. It stands in for Fast-RUA's own simulator, so that the
+agent wakes up in the middle of a failing episode and not at the start of a fresh one. The pictures, the code and the output are from the
+second episode of the video, reply 12 of 16.
 
 Every formula and setting, and each choice that the Back on Track paper leaves open: [`docs/architecture.md`](docs/architecture.md).
 
@@ -112,8 +123,6 @@ All numbers are on **validation** episodes and recomputed from the ledgers in [`
 
 ### After the stop
 
-<p align="center"><img src="docs/assets/helpers.png" width="100%" alt="Stopped failures rescued by each helper, askew and swapped"/></p>
-
 | stopped failures rescued | askew (t0, t3, t5, t9) | swapped (t0, t5, t9) |
 |---|:---:|:---:|
 | π0.5 goes on | 2 / 40 | 0 / 60 |
@@ -122,7 +131,7 @@ All numbers are on **validation** episodes and recomputed from the ledgers in [`
 | agent, Fast-RUA | – | **40 / 60** |
 
 - **Askew, the policy only lost its way.** Put back at its start, it mostly succeeds. No agent was needed to
-  see that, and none has been tried here yet.
+  see that. How an agent does here is being measured; the two open cells are its runs.
 - **Swapped, it knows the way to the wrong place.** Alone it fails all 60 of these episodes, and the first rung stops itself in all 60. It
   takes someone who looks again.
 - **Tools are not enough.** The same tools in the hands of a general 27-billion-parameter model rescue one episode of 60.
@@ -133,6 +142,8 @@ Per task, with intervals and times: [`results/tables.md`](results/tables.md).
 
 - **A rescue counts when LIBERO says so**, which can be before the hand has let go. Asked again after the hand has opened and risen, **18 of the 40**
   still count: 9 of 11 plates, 4 of 12 bottles and 5 of 17 drawers. All 17 drawers stay open, but 12 slip back below LIBERO's mark (`scripts/let_go.py`).
+- **The rule knows when, not whom.** It tells that small corrections will not do. Whether a fresh start is enough or it takes an agent, it does not
+  tell yet: which of the two settings an episode comes from is known to us, not to the robot.
 - **The agent has practised.** Fast-RUA's training data contains these swapped tasks, at seeds between 0 and 9. It rescues 20 of 30 there and 20 of 30 on
   seeds 10 to 19, but that is still "an agent that knows such scenes", not "any agent".
 - **On swapped t3 the policy needs no help**: it succeeds in 20 of 20, in 14 with corrections, and in 18 with corrections that stop.
