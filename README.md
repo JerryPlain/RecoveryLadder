@@ -139,7 +139,7 @@ All numbers are on **validation** episodes and recomputed from the ledgers in [`
 | agent, Fast-RUA | – | **40 / 60** |
 
 - **Askew, the policy mostly needs a better start.** Put back in its usual start pose, it succeeds in 28 of 40. How an agent does here
-  is being measured: the two open cells.
+  has not been measured: the two open cells.
 - **Swapped, what it learned to do no longer fits.** Alone it fails all 60 of these episodes, and the first rung stops itself in all 60. On t0 the
   hand goes to where the drawers used to be, in all 20. On t5 and t9 it gets near the plate or the bottle and does not do the task. It
   takes someone who looks again.
@@ -159,7 +159,7 @@ Per task, with intervals and times: [`results/tables.md`](results/tables.md).
 - **Counting does almost as well.** Simply giving up after the eighth correction tells failures from successes about as reliably as the rule. The
   rule knows some 16 steps earlier.
 - **The numbers come from the research code** that this repository was distilled from. The policy, the corrections and the stop rule have
-  been run from here on ten askew t9 episodes: all 1,571 steps and 17 corrections equal the recordings bit for bit. The agent is still to be run.
+  been run from here on ten askew t9 episodes: all 1,571 steps and 17 corrections equal the recordings bit for bit. The agent has not.
 - **Validation, simulation, four tasks.** "Two in a row" was chosen on earlier runs of the same validation episodes; stopping after one shortfall does
   equally well on average (66.5 %). Only the first rung without the rule has been run on test episodes, for t0: 58.7 % to 92.0 %. That split was used
   twice; an earlier value network gave 90.0 %.
