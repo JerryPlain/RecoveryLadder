@@ -19,7 +19,7 @@ what would have happened otherwise: the policy alone in <b>red</b>, more and mor
 **[Interactive demo](https://jerryplain.github.io/RecoveryLadder/)** · **[Weights](https://github.com/JerryPlain/RecoveryLadder/releases/tag/weights-v1.0)** ·
 **[Explained video](docs/assets/hero.mp4)**
 
-[Method](#method) · [Two ways to fail](#two-ways-to-fail) · [Results](#results) · [Limits](#what-it-does-not-show) · [Getting started](#getting-started) · [Citation](#citation)
+[Method](#method) · [Two ways to fail](#two-ways-to-fail) · [Results](#results) · [Limits](#what-it-does-not-show) · [Related work](#related-work) · [Getting started](#getting-started) · [Citation](#citation)
 
 </div>
 
@@ -84,7 +84,8 @@ without it:
 The agent is [Fast-RUA](https://github.com/roboterax/Fast-RUA) as released, and not only its weights: its instructions, its Python session, its robot
 functions, its segmentation model and its motions are used unchanged. Ours is the blue box. It stands in for Fast-RUA's own simulator, so that the
 agent wakes up in the middle of a failing episode and not at the start of a fresh one. The pictures, the code and the output are from the
-second episode above, reply 12 of 16.
+second episode above, reply 12 of 16. The **[interactive demo](https://jerryplain.github.io/RecoveryLadder/)** plays all sixteen, and two more episodes: what
+the agent reads, the code it writes, each function it calls, what comes back and how the arm moves.
 
 Every formula and setting, and each choice that the Back on Track paper leaves open: [`docs/architecture.md`](docs/architecture.md).
 
@@ -154,6 +155,23 @@ Per task, with intervals and times: [`results/tables.md`](results/tables.md).
 - **Validation, simulation, four tasks.** "Two in a row" was chosen on earlier runs of the same validation episodes; stopping after one shortfall does
   equally well on average (66.5 %). Only the first rung without the rule has been run on test episodes, for t0: 58.7 % to 92.0 %. That split was used
   twice; an earlier value network gave 90.0 %.
+
+## Related work
+
+Neither correcting a frozen policy nor calling an agent when it fails is our idea.
+
+- **Small corrections.** [Back on Track](https://arxiv.org/abs/2610.19579) steers a frozen policy with a value and a world model; it is our first rung.
+  [ProbeAct](https://arxiv.org/abs/2606.09740) needs no training: it notices a failed try and keeps the policy from repeating it at the same place.
+- **An agent beside a frozen policy.** [PICA](https://arxiv.org/abs/2610.14117) learns from the policy's own features when to call one.
+  [RoboVerify](https://arxiv.org/abs/2611.40769) lets one take over after a failure and check its own work, so that cheaper models can rescue too.
+  [PLAMI](https://arxiv.org/abs/2612.19034) has one plan, watch and step in, and [Agent on Guard](https://arxiv.org/abs/2611.30101) learns when to
+  step in and when to hand back.
+- **When to hand over.** [AEGIS](https://arxiv.org/abs/2606.06660) calls a stronger policy when a probe in the weaker one says so.
+  [Boundary-Aware Policy Learning](https://arxiv.org/abs/2611.32238) trains the policy for the handover.
+  [RESCUE](https://arxiv.org/abs/2610.13516) replays alarms with and without help, and finds that what can be rescued depends on the help as much as on the state.
+
+What RecoveryLadder adds is small: it tells that small corrections have run out **from what they delivered against what they promised**, with one
+rule for all tasks and no language model asked, and it compares what can follow from exactly the same moment.
 
 ## Getting started
 

@@ -73,97 +73,1587 @@
    "code": "print(robot.task)\nprint(robot.measure('wine bottle'))\nprint(robot.measure('rack'))\nrobot.look('agentview', grid=True)",
    "from": 0,
    "to": 0,
-   "seconds": 8.6
+   "seconds": 8.6,
+   "read": {
+    "text": "# Task card\n\nInstruction (from the benchmark; it is authoritative): 'put the wine bottle on the rack'\nTask: libero_goal_swap_t9 (LIBERO-PRO, task 9 of libero_goal_swap)\nStep budget: 518 steps (26 s of simulated time) for the whole episode (used so far: 0). The episode ends by itself the moment the task is done.\nStart pose of the hand (robot.home() returns to it): grasp point (0.590, -0.053, 0.129), pitch 28 yaw -85 roll -178, gripper opening 1.00.\nThe arm frame has its origin at the arm's base plate, x forward (toward the workspace), y to the left, z up; the robot does not move.\nPictures 1-2 below: agentview (across the workspace, facing the robot and looking down at the table in front of it); wrist (on the hand, looking where the fingers point), at the start; they stay in the conversation.\n\nYou have up to 60 replies and 30 minutes for this episode; the simulation stands still while you think.",
+    "pictures": [
+     "001_start_agentview.jpg",
+     "002_start_wrist.jpg"
+    ]
+   },
+   "tokens": [
+    8655,
+    54
+   ],
+   "thought": 3.2,
+   "calls": [
+    {
+     "name": "task",
+     "args": "",
+     "line": 0,
+     "steps": 0,
+     "asked": [
+      "",
+      ""
+     ],
+     "answer": [
+      "the instruction",
+      "the budget, the start pose",
+      0
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "'wine bottle', cams='auto'",
+     "line": 1,
+     "steps": 0,
+     "box": [
+      0.606,
+      -0.011,
+      0.075,
+      0.082,
+      0.029,
+      0.091,
+      -32.0
+     ],
+     "asked": [
+      "wine bottle",
+      ""
+     ],
+     "answer": [
+      "at 0.606, -0.011, 0.075",
+      "8.2 \u00d7 2.9 \u00d7 9.1 cm, 2 cameras",
+      1
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "'rack', cams='auto'",
+     "line": 2,
+     "steps": 0,
+     "asked": [
+      "rack",
+      ""
+     ],
+     "answer": [
+      "not found",
+      "",
+      -1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'agentview', grid=True, tile=False",
+     "line": 3,
+     "steps": 0,
+     "asked": [
+      "agentview",
+      "with a grid"
+     ],
+     "picture": "003_look.jpg"
+    }
+   ]
   },
   {
    "code": "rack_masks=robot.find('agentview', at=(78,220))\nprint(rack_masks)\nrack=robot.measure(rack_masks[0]); print(rack)\nrobot.look('agentview', masks=rack_masks)\nfor p in [(70,180),(90,220),(100,260),(120,300),(140,340),(160,370),(50,140)]:\n print(p,robot.to_world('agentview',p))\nprint(robot.state())",
    "from": 0,
    "to": 0,
-   "seconds": 14.4
+   "seconds": 14.4,
+   "read": {
+    "text": "Task: put the wine bottle on the rack\nBudget: 518 steps; used 0, 518 left\nStart pose of the arm: grasp point (0.590, -0.053, 0.129) pitch 28 yaw -85 roll -178\nThing#1 'wine bottle'  center (0.606, -0.011, 0.075)  top 0.120  size 0.082\u00d70.029\u00d70.091  grip_yaw -32\u00b0  on z 0.030  2 views (agentview, wrist)\nThing 'rack'  NOT FOUND: no 'rack' outlined in agentview, wrist\n  note: the words find by appearance: name how it looks (colour, shape, what it is), or point at it: robot.measure((cam, (x, y)))\n[picture attached: agentview (grid)]\n\u2014 step 0 of 518 \u00b7 reply 1 of 60",
+    "pictures": [
+     "003_look.jpg"
+    ]
+   },
+   "tokens": [
+    9249,
+    153
+   ],
+   "thought": 5.7,
+   "calls": [
+    {
+     "name": "find",
+     "args": "'agentview', None, at=(78, 220)",
+     "line": 0,
+     "steps": 0,
+     "asked": [
+      "pixel 78, 220",
+      "agentview"
+     ],
+     "answer": [
+      "3 outlines",
+      "scores 0.69, 0.24, 0.21",
+      1
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "Mask#3 agentview 'at (78, 220)' score 0.69  centroid (65, 216)  box (0, 187)-..., cams='auto'",
+     "line": 2,
+     "steps": 0,
+     "box": [
+      0.697,
+      -0.237,
+      0.261,
+      0.115,
+      0.044,
+      0.064,
+      -85.0
+     ],
+     "asked": [
+      "outline 3",
+      ""
+     ],
+     "answer": [
+      "at 0.697, -0.237, 0.261",
+      "11.5 \u00d7 4.4 \u00d7 6.4 cm, 1 camera",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'agentview', grid=False, masks=[Mask#3 agentview 'at (78, 220)' score 0.69  centroid (65, 216)  box (0, 187)-..., Mask#4 agentview 'at (78, 220)' score 0.24  centroid (74, 228)  box (0, 133)-..., Mask#5 agentview 'at (78, 220)' score 0.21  centroid (81, 243)  box (0, 132)-...], tile=False",
+     "line": 3,
+     "steps": 0,
+     "asked": [
+      "agentview",
+      "outlines drawn in"
+     ],
+     "picture": "004_look.jpg"
+    },
+    {
+     "name": "to_world",
+     "args": "'agentview', (70, 180)",
+     "line": 5,
+     "steps": 0,
+     "points": [
+      [
+       0.622,
+       -0.244,
+       0.264
+      ],
+      [
+       0.688,
+       -0.207,
+       0.247
+      ],
+      [
+       0.748,
+       -0.185,
+       0.231
+      ],
+      [
+       0.707,
+       -0.183,
+       0.127
+      ],
+      [
+       0.76,
+       -0.151,
+       0.105
+      ],
+      [
+       0.734,
+       -0.137,
+       0.016
+      ],
+      [
+       0.56,
+       -0.282,
+       0.289
+      ]
+     ],
+     "asked": [
+      "pixel 70, 180",
+      "agentview"
+     ],
+     "answer": [
+      "at 0.622, -0.244, 0.264",
+      "",
+      1
+     ],
+     "times": 7
+    },
+    {
+     "name": "state",
+     "args": "",
+     "line": 6,
+     "steps": 0,
+     "asked": [
+      "",
+      ""
+     ],
+     "answer": [
+      "step 0 of 518",
+      "the arm's pose, the hand",
+      0
+     ]
+    }
+   ]
   },
   {
    "code": "rack=robot.measure(rack_masks[-1]); print(rack)\nrobot.look('agentview',crop=(0,100,180,390),zoom=2)\nfor p in [(20,135),(110,160),(100,180),(20,170),(30,200),(100,215),(110,240),(20,230),(40,260),(100,270),(110,290),(30,300),(120,320),(140,350)]:\n print(p,robot.to_world('agentview',p))\nprint(robot.measure('wine bottle'))",
    "from": 0,
    "to": 0,
-   "seconds": 21.8
+   "seconds": 21.8,
+   "read": {
+    "text": "Mask#3 agentview 'at (78, 220)' score 0.69  centroid (65, 216)  box (0, 187)-(121, 249)  3294 px\nMask#4 agentview 'at (78, 220)' score 0.24  centroid (74, 228)  box (0, 133)-(165, 349)  19746 px\nMask#5 agentview 'at (78, 220)' score 0.21  centroid (81, 243)  box (0, 132)-(167, 381)  24355 px\nThing#2 'at (78, 220)'  \u26a0 its depth points lie on the surface behind it: it is flat on it, or the depth picture sees through it (clear plastic, glass) - then it is not where it is measured: judge it from the colour pictures  center (0.697, -0.237, 0.261)  top 0.293  size 0.115\u00d70.044\u00d70.064  grip_yaw -85\u00b0  on z 0.229  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\n(70, 180) Spot (0.622, -0.244, 0.264) from agentview (70, 180) on the depth picture  (~1.3 mm per pixel)\n(90, 220) Spot (0.688, -0.207, 0.247) from agentview (90, 220) on the depth picture  (~1.2 mm per pixel)\n(100, 260) Spot (0.748, -0.185, 0.231) from agentview (100, 260) on the depth picture  (~1.2 mm per pixel)\n(120, 300) Spot (0.707, -0.183, 0.127) from agentview (120, 300) on the depth picture  (~1.4 mm per pixel)\n(140, 340) Spot (0.760, -0.151, 0.105) from agentview (140, 340) on the depth picture  (~1.3 mm per pixel)\n(160, 370) Spot (0.734, -0.137, 0.016) from agentview (160, 370) on the depth picture  (~1.4 mm per pixel)\n(50, 140) Spot (0.560, -0.282, 0.289) from agentview (50, 140) on the depth picture  (~1.4 mm per pixel)\nstep 0 of 518 (518 left)\narm: grasp point (0.590, -0.053, 0.129) pitch 28 yaw -85 roll -178  gripper open 1.00  (home)\n\u2014 step 0 of 518 \u00b7 reply 2 of 60",
+    "pictures": [
+     "004_look.jpg"
+    ]
+   },
+   "tokens": [
+    10544,
+    199
+   ],
+   "thought": 7.1,
+   "calls": [
+    {
+     "name": "measure",
+     "args": "Mask#5 agentview 'at (78, 220)' score 0.21  centroid (81, 243)  box (0, 132)-..., cams='auto'",
+     "line": 0,
+     "steps": 0,
+     "box": [
+      0.693,
+      -0.218,
+      0.201,
+      0.254,
+      0.145,
+      0.192,
+      1.0
+     ],
+     "asked": [
+      "outline 5",
+      ""
+     ],
+     "answer": [
+      "at 0.693, -0.218, 0.201",
+      "25.4 \u00d7 14.5 \u00d7 19.2 cm, 1 camera",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'agentview', grid=False, crop=(0, 100, 180, 390), zoom=2, tile=False",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "agentview",
+      "enlarged 2 times"
+     ],
+     "picture": "005_look.jpg"
+    },
+    {
+     "name": "to_world",
+     "args": "'agentview', (20, 135)",
+     "line": 3,
+     "steps": 0,
+     "points": [
+      [
+       -1.331,
+       -1.121,
+       -0.704
+      ],
+      [
+       0.485,
+       -0.224,
+       0.215
+      ],
+      [
+       0.599,
+       -0.212,
+       0.249
+      ],
+      [
+       0.648,
+       -0.295,
+       0.295
+      ],
+      [
+       0.699,
+       -0.271,
+       0.283
+      ],
+      [
+       0.671,
+       -0.199,
+       0.242
+      ],
+      [
+       0.707,
+       -0.181,
+       0.229
+      ],
+      [
+       0.751,
+       -0.269,
+       0.278
+      ],
+      [
+       0.787,
+       -0.239,
+       0.263
+      ],
+      [
+       0.767,
+       -0.182,
+       0.231
+      ],
+      [
+       0.697,
+       -0.197,
+       0.137
+      ],
+      [
+       0.558,
+       -0.379,
+       -0.011
+      ],
+      [
+       0.743,
+       -0.177,
+       0.125
+      ],
+      [
+       0.78,
+       -0.148,
+       0.108
+      ]
+     ],
+     "asked": [
+      "pixel 20, 135",
+      "agentview"
+     ],
+     "answer": [
+      "at -1.331, -1.121, -0.704",
+      "",
+      1
+     ],
+     "times": 14
+    },
+    {
+     "name": "measure",
+     "args": "'wine bottle', cams='auto'",
+     "line": 4,
+     "steps": 0,
+     "box": [
+      0.606,
+      -0.011,
+      0.075,
+      0.082,
+      0.029,
+      0.091,
+      -32.0
+     ],
+     "asked": [
+      "wine bottle",
+      ""
+     ],
+     "answer": [
+      "at 0.606, -0.011, 0.075",
+      "8.2 \u00d7 2.9 \u00d7 9.1 cm, 2 cameras",
+      1
+     ]
+    }
+   ]
   },
   {
    "code": "print(robot.goto((0.600,-0.011,0.235),pitch=90,yaw=0,grip='open'))\nbottle=robot.measure('wine bottle'); print(bottle)\nrobot.look('all',tile=True)\nrobot.look('wrist',grid=True)",
    "from": 0,
    "to": 49,
-   "seconds": 28.7
+   "seconds": 28.7,
+   "read": {
+    "text": "Thing#3 'at (78, 220)'  center (0.693, -0.218, 0.201)  top 0.297  size 0.254\u00d70.145\u00d70.192  grip_yaw 1\u00b0  on z 0.105  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\n(20, 135) Spot (-1.331, -1.121, -0.704) from agentview (20, 135) on the depth picture  (~4.8 mm per pixel)\n(110, 160) Spot (0.485, -0.224, 0.215) from agentview (110, 160) on the depth picture  (~1.5 mm per pixel)\n(100, 180) Spot (0.599, -0.212, 0.249) from agentview (100, 180) on the depth picture  (~1.4 mm per pixel)\n(20, 170) Spot (0.648, -0.295, 0.295) from agentview (20, 170) on the depth picture  (~1.2 mm per pixel)\n(30, 200) Spot (0.699, -0.271, 0.283) from agentview (30, 200) on the depth picture  (~1.2 mm per pixel)\n(100, 215) Spot (0.671, -0.199, 0.242) from agentview (100, 215) on the depth picture  (~1.3 mm per pixel)\n(110, 240) Spot (0.707, -0.181, 0.229) from agentview (110, 240) on the depth picture  (~1.2 mm per pixel)\n(20, 230) Spot (0.751, -0.269, 0.278) from agentview (20, 230) on the depth picture  (~1.1 mm per pixel)\n(40, 260) Spot (0.787, -0.239, 0.263) from agentview (40, 260) on the depth picture  (~1.1 mm per pixel)\n(100, 270) Spot (0.767, -0.182, 0.231) from agentview (100, 270) on the depth picture  (~1.2 mm per pixel)\n(110, 290) Spot (0.697, -0.197, 0.137) from agentview (110, 290) on the depth picture  (~1.4 mm per pixel)\n(30, 300) Spot (0.558, -0.379, -0.011) from agentview (30, 300) on the depth picture  (~1.7 mm per pixel)\n(120, 320) Spot (0.743, -0.177, 0.125) from agentview (120, 320) on the depth picture  (~1.3 mm per pixel)\n(140, 350) Spot (0.780, -0.148, 0.108) from agentview (140, 350) on the depth picture  (~1.3 mm per pixel)\nThing#4 'wine bottle'  center (0.606, -0.011, 0.075)  top 0.120  size 0.082\u00d70.029\u00d70.091  grip_yaw -32\u00b0  on z 0.030  2 views (agentview, wrist)\n\u2014 step 0 of 518 \u00b7 reply 3 of 60",
+    "pictures": [
+     "005_look.jpg"
+    ]
+   },
+   "tokens": [
+    12019,
+    93
+   ],
+   "thought": 4.9,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.6, -0.011, 0.235), pitch=90, yaw=0, grip='open', dry_run=False",
+     "line": 0,
+     "steps": 49,
+     "target": [
+      0.6,
+      -0.011,
+      0.235
+     ],
+     "asked": [
+      "0.600, -0.011, 0.235",
+      "pitch 90\u00b0, yaw 0\u00b0, hand open"
+     ],
+     "answer": [
+      "arrived",
+      "2 mm off",
+      1
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "'wine bottle', cams='auto'",
+     "line": 1,
+     "steps": 0,
+     "box": [
+      0.64,
+      -0.053,
+      0.024,
+      0.141,
+      0.035,
+      0.016,
+      -29.0
+     ],
+     "asked": [
+      "wine bottle",
+      ""
+     ],
+     "answer": [
+      "at 0.640, -0.053, 0.024",
+      "14.1 \u00d7 3.5 \u00d7 1.6 cm, 2 cameras",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 2,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "006_look.jpg"
+    },
+    {
+     "name": "look",
+     "args": "'wrist', grid=True, tile=False",
+     "line": 3,
+     "steps": 0,
+     "asked": [
+      "wrist",
+      "with a grid"
+     ],
+     "picture": "007_look.jpg"
+    }
+   ]
   },
   {
    "code": "for p in [(335,195),(310,240),(280,290),(260,325),(255,335)]: print(p,robot.to_world('wrist',p))\nrobot.look('agentview',crop=(0,120,170,300),zoom=3)\nfor p in [(10,135),(115,165),(105,190),(10,190),(10,215),(100,220),(100,245),(10,245),(10,270),(100,270)]: print(p,robot.to_world('agentview',p))\nprint(robot.goto((0.600,-0.011,0.090),pitch=90,yaw=0,dry_run=True))",
    "from": 49,
    "to": 49,
-   "seconds": 37.5
+   "seconds": 37.5,
+   "read": {
+    "text": "Move: at (0.598, -0.012, 0.233) pitch 90 yaw 1 roll 0  \u00b12 mm 1\u00b0  49 steps  [469 steps left]\nThing#5 'wine bottle'  center (0.640, -0.053, 0.024)  top 0.032  size 0.141\u00d70.035\u00d70.016  grip_yaw -29\u00b0  on z 0.016  2 views (agentview, wrist)\n[picture attached: wrist (grid)]\n\u2014 step 49 of 518 \u00b7 reply 4 of 60",
+    "pictures": [
+     "006_look.jpg",
+     "007_look.jpg"
+    ]
+   },
+   "tokens": [
+    13108,
+    238
+   ],
+   "thought": 8.8,
+   "calls": [
+    {
+     "name": "to_world",
+     "args": "'wrist', (335, 195)",
+     "line": 0,
+     "steps": 0,
+     "points": [
+      [
+       0.706,
+       -0.086,
+       0.019
+      ],
+      [
+       0.663,
+       -0.062,
+       0.021
+      ],
+      [
+       0.618,
+       -0.034,
+       0.031
+      ],
+      [
+       0.586,
+       -0.017,
+       0.03
+      ],
+      [
+       0.577,
+       -0.013,
+       0.029
+      ]
+     ],
+     "asked": [
+      "pixel 335, 195",
+      "wrist"
+     ],
+     "answer": [
+      "at 0.706, -0.086, 0.019",
+      "",
+      1
+     ],
+     "times": 5
+    },
+    {
+     "name": "look",
+     "args": "'agentview', grid=False, crop=(0, 120, 170, 300), zoom=3, tile=False",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "agentview",
+      "enlarged 3 times"
+     ],
+     "picture": "008_look.jpg"
+    },
+    {
+     "name": "to_world",
+     "args": "'agentview', (10, 135)",
+     "line": 2,
+     "steps": 0,
+     "points": [
+      [
+       -1.331,
+       -1.169,
+       -0.704
+      ],
+      [
+       0.498,
+       -0.214,
+       0.213
+      ],
+      [
+       0.611,
+       -0.204,
+       0.241
+      ],
+      [
+       0.697,
+       -0.292,
+       0.296
+      ],
+      [
+       0.738,
+       -0.281,
+       0.289
+      ],
+      [
+       0.68,
+       -0.197,
+       0.241
+      ],
+      [
+       0.721,
+       -0.191,
+       0.233
+      ],
+      [
+       0.785,
+       -0.269,
+       0.282
+      ],
+      [
+       0.82,
+       -0.26,
+       0.276
+      ],
+      [
+       0.767,
+       -0.182,
+       0.231
+      ]
+     ],
+     "asked": [
+      "pixel 10, 135",
+      "agentview"
+     ],
+     "answer": [
+      "at -1.331, -1.169, -0.704",
+      "",
+      1
+     ],
+     "times": 10
+    },
+    {
+     "name": "goto",
+     "args": "(0.6, -0.011, 0.09), pitch=90, yaw=0, dry_run=True",
+     "line": 3,
+     "steps": 0,
+     "target": [
+      0.6,
+      -0.011,
+      0.09
+     ],
+     "asked": [
+      "0.600, -0.011, 0.090",
+      "pitch 90\u00b0, yaw 0\u00b0, dry run"
+     ],
+     "answer": [
+      "can be reached",
+      "nothing moved",
+      0
+     ]
+    }
+   ]
   },
   {
    "code": "m=robot.goto((0.586,-0.017,0.090),pitch=90,yaw=-29,grip='open'); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding:\n  print(robot.goto((0.586,-0.017,0.390)))\nrobot.look('all',tile=True)",
    "from": 49,
    "to": 85,
-   "seconds": 45.0
+   "seconds": 45.0,
+   "read": {
+    "text": "(335, 195) Spot (0.706, -0.086, 0.019) from wrist (335, 195) on the depth picture  (~0.9 mm per pixel)\n(310, 240) Spot (0.663, -0.062, 0.021) from wrist (310, 240) on the depth picture  (~0.9 mm per pixel)\n(280, 290) Spot (0.618, -0.034, 0.031) from wrist (280, 290) on the depth picture  (~0.9 mm per pixel)\n(260, 325) Spot (0.586, -0.017, 0.030) from wrist (260, 325) on the depth picture  (~0.9 mm per pixel)\n(255, 335) Spot (0.577, -0.013, 0.029) from wrist (255, 335) on the depth picture  (~0.9 mm per pixel)\n(10, 135) Spot (-1.331, -1.169, -0.704) from agentview (10, 135) on the depth picture  (~4.8 mm per pixel)\n(115, 165) Spot (0.498, -0.214, 0.213) from agentview (115, 165) on the depth picture  (~1.5 mm per pixel)\n(105, 190) Spot (0.611, -0.204, 0.241) from agentview (105, 190) on the depth picture  (~1.4 mm per pixel)\n(10, 190) Spot (0.697, -0.292, 0.296) from agentview (10, 190) on the depth picture  (~1.2 mm per pixel)\n(10, 215) Spot (0.738, -0.281, 0.289) from agentview (10, 215) on the depth picture  (~1.1 mm per pixel)\n(100, 220) Spot (0.680, -0.197, 0.241) from agentview (100, 220) on the depth picture  (~1.3 mm per pixel)\n(100, 245) Spot (0.721, -0.191, 0.233) from agentview (100, 245) on the depth picture  (~1.2 mm per pixel)\n(10, 245) Spot (0.785, -0.269, 0.282) from agentview (10, 245) on the depth picture  (~1.1 mm per pixel)\n(10, 270) Spot (0.820, -0.260, 0.276) from agentview (10, 270) on the depth picture  (~1.1 mm per pixel)\n(100, 270) Spot (0.767, -0.182, 0.231) from agentview (100, 270) on the depth picture  (~1.2 mm per pixel)\nMove (dry run): reachable  target (0.600, -0.011, 0.090) pitch 90 yaw 0 roll 0\n\u2014 step 49 of 518 \u00b7 reply 5 of 60",
+    "pictures": [
+     "008_look.jpg"
+    ]
+   },
+   "tokens": [
+    14590,
+    121
+   ],
+   "thought": 6.2,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.586, -0.017, 0.09), pitch=90, yaw=-29, grip='open', dry_run=False",
+     "line": 0,
+     "steps": 23,
+     "target": [
+      0.586,
+      -0.017,
+      0.09
+     ],
+     "asked": [
+      "0.586, -0.017, 0.090",
+      "pitch 90\u00b0, yaw -29\u00b0, hand open"
+     ],
+     "answer": [
+      "arrived",
+      "2 mm off",
+      1
+     ]
+    },
+    {
+     "name": "gripper",
+     "args": "'close'",
+     "line": 2,
+     "steps": 13,
+     "asked": [
+      "close",
+      ""
+     ],
+     "answer": [
+      "closed on nothing",
+      "",
+      -1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 5,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "009_look.jpg"
+    }
+   ]
   },
   {
    "code": "print(robot.to_world('wrist',(265,75)))\nprint(robot.to_world('wrist',(265,100)))\nprint(robot.measure('wine bottle'))\nrobot.look('wrist',grid=True)",
    "from": 85,
    "to": 85,
-   "seconds": 50.7
+   "seconds": 50.7,
+   "read": {
+    "text": "Move: at (0.585, -0.016, 0.092) pitch 90 yaw -28 roll 0  \u00b12 mm 1\u00b0  23 steps  [446 steps left]\nGrip: closed fully (empty - unless it is something thin: check a picture)  13 steps  [433 steps left]\n[picture attached: agentview, wrist, side by side]\n\u2014 step 85 of 518 \u00b7 reply 6 of 60",
+    "pictures": [
+     "009_look.jpg"
+    ]
+   },
+   "tokens": [
+    15391,
+    75
+   ],
+   "thought": 5.3,
+   "calls": [
+    {
+     "name": "to_world",
+     "args": "'wrist', (265, 75)",
+     "line": 0,
+     "steps": 0,
+     "points": [
+      [
+       0.707,
+       -0.09,
+       0.018
+      ]
+     ],
+     "asked": [
+      "pixel 265, 75",
+      "wrist"
+     ],
+     "answer": [
+      "at 0.707, -0.090, 0.018",
+      "",
+      1
+     ]
+    },
+    {
+     "name": "to_world",
+     "args": "'wrist', (265, 100)",
+     "line": 1,
+     "steps": 0,
+     "points": [
+      [
+       0.696,
+       -0.084,
+       0.018
+      ]
+     ],
+     "asked": [
+      "pixel 265, 100",
+      "wrist"
+     ],
+     "answer": [
+      "at 0.696, -0.084, 0.018",
+      "",
+      1
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "'wine bottle', cams='auto'",
+     "line": 2,
+     "steps": 0,
+     "box": [
+      0.638,
+      -0.057,
+      0.024,
+      0.141,
+      0.035,
+      0.017,
+      -26.0
+     ],
+     "asked": [
+      "wine bottle",
+      ""
+     ],
+     "answer": [
+      "at 0.638, -0.057, 0.024",
+      "14.1 \u00d7 3.5 \u00d7 1.7 cm, 2 cameras",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'wrist', grid=True, tile=False",
+     "line": 3,
+     "steps": 0,
+     "asked": [
+      "wrist",
+      "with a grid"
+     ],
+     "picture": "010_look.jpg"
+    }
+   ]
   },
   {
    "code": "print(robot.to_world('wrist',(265,72)))\nm=robot.goto((0.707,-0.090,0.020),pitch=90,yaw=-29,grip='open'); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding: print(robot.goto((0.707,-0.090,0.380)))\nrobot.look('all',tile=True)",
    "from": 85,
    "to": 111,
-   "seconds": 58.6
+   "seconds": 58.6,
+   "read": {
+    "text": "Spot (0.707, -0.090, 0.018) from wrist (265, 75) on the depth picture  (~0.5 mm per pixel)\nSpot (0.696, -0.084, 0.018) from wrist (265, 100) on the depth picture  (~0.5 mm per pixel)\nThing#6 'wine bottle'  center (0.638, -0.057, 0.024)  top 0.032  size 0.141\u00d70.035\u00d70.017  grip_yaw -26\u00b0  on z 0.015  2 views (agentview, wrist)\n[picture attached: wrist (grid)]\n\u2014 step 85 of 518 \u00b7 reply 7 of 60",
+    "pictures": [
+     "010_look.jpg"
+    ]
+   },
+   "tokens": [
+    15973,
+    135
+   ],
+   "thought": 6.9,
+   "calls": [
+    {
+     "name": "to_world",
+     "args": "'wrist', (265, 72)",
+     "line": 0,
+     "steps": 0,
+     "points": [
+      [
+       0.708,
+       -0.091,
+       0.018
+      ]
+     ],
+     "asked": [
+      "pixel 265, 72",
+      "wrist"
+     ],
+     "answer": [
+      "at 0.708, -0.091, 0.018",
+      "",
+      1
+     ]
+    },
+    {
+     "name": "goto",
+     "args": "(0.707, -0.09, 0.02), pitch=90, yaw=-29, grip='open', dry_run=False",
+     "line": 1,
+     "steps": 26,
+     "target": [
+      0.707,
+      -0.09,
+      0.02
+     ],
+     "asked": [
+      "0.707, -0.090, 0.020",
+      "pitch 90\u00b0, yaw -29\u00b0, hand open"
+     ],
+     "answer": [
+      "stopped 51 mm short",
+      "",
+      -1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 5,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "011_look.jpg"
+    }
+   ]
   },
   {
    "code": "print(robot.goto((0.707,-0.090,0.110),pitch=90,yaw=-29,grip='open'))\nrobot.look('wrist',grid=True)\nprint(robot.to_world('wrist',(256,256)))",
    "from": 111,
    "to": 129,
-   "seconds": 65.2
+   "seconds": 65.2,
+   "read": {
+    "text": "Spot (0.708, -0.091, 0.018) from wrist (265, 72) on the depth picture  (~0.5 mm per pixel)\nMove: short of target - at (0.697, -0.040, 0.019) pitch 89 yaw -31 roll 0, 51 mm / 2\u00b0 from (0.707, -0.090, 0.020) pitch 90 yaw -29 roll 0  26 steps  [407 steps left]\n  note: the hand stopped 51 mm and 2 deg from the target and was not getting closer (it touches something, or the arm is near the edge of what it can do there): look; with nothing in the way, ask for another pitch, or come from nearer the arm\n[picture attached: agentview, wrist, side by side]\n\u2014 step 111 of 518 \u00b7 reply 8 of 60",
+    "pictures": [
+     "011_look.jpg"
+    ]
+   },
+   "tokens": [
+    16905,
+    88
+   ],
+   "thought": 5.9,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.707, -0.09, 0.11), pitch=90, yaw=-29, grip='open', dry_run=False",
+     "line": 0,
+     "steps": 18,
+     "target": [
+      0.707,
+      -0.09,
+      0.11
+     ],
+     "asked": [
+      "0.707, -0.090, 0.110",
+      "pitch 90\u00b0, yaw -29\u00b0, hand open"
+     ],
+     "answer": [
+      "blocked",
+      "pressed on something, backed off",
+      -1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'wrist', grid=True, tile=False",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "wrist",
+      "with a grid"
+     ],
+     "picture": "012_look.jpg"
+    },
+    {
+     "name": "to_world",
+     "args": "'wrist', (256, 256)",
+     "line": 2,
+     "steps": 0,
+     "points": [
+      [
+       0.691,
+       -0.06,
+       0.002
+      ]
+     ],
+     "asked": [
+      "pixel 256, 256",
+      "wrist"
+     ],
+     "answer": [
+      "at 0.691, -0.060, 0.002",
+      "",
+      1
+     ]
+    }
+   ]
   },
   {
    "code": "print(robot.goto((0.600,-0.011,0.230),pitch=90,yaw=0,grip='open'))\nrobot.look('wrist',grid=True)\nrobot.look('agentview',crop=(190,270,280,350),zoom=3)\nprint(robot.measure('wine bottle'))",
    "from": 129,
    "to": 156,
-   "seconds": 73.1
+   "seconds": 73.1,
+   "read": {
+    "text": "Move: BLOCKED - at (0.648, -0.034, 0.051) pitch 89 yaw -31 roll 0, 101 mm / 2\u00b0 from (0.707, -0.090, 0.110) pitch 90 yaw -29 roll 0  18 steps  [389 steps left]\n  note: the arm pressed on something at full force with the elbow open wider than a right angle, so it stopped and pulled the hand 5 cm back toward the shoulder (pressed on, a stretched arm snaps straight and gets stuck). Look what it touched (the hand, the wrist or the forearm); to get there, come from another side or pitch, or aim nearer the arm\nSpot (0.691, -0.060, 0.002) from wrist (256, 256) on the depth picture  (~0.4 mm per pixel)\n\u2014 step 129 of 518 \u00b7 reply 9 of 60",
+    "pictures": [
+     "012_look.jpg"
+    ]
+   },
+   "tokens": [
+    17534,
+    107
+   ],
+   "thought": 6.5,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.6, -0.011, 0.23), pitch=90, yaw=0, grip='open', dry_run=False",
+     "line": 0,
+     "steps": 27,
+     "target": [
+      0.6,
+      -0.011,
+      0.23
+     ],
+     "asked": [
+      "0.600, -0.011, 0.230",
+      "pitch 90\u00b0, yaw 0\u00b0, hand open"
+     ],
+     "answer": [
+      "arrived",
+      "3 mm off",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'wrist', grid=True, tile=False",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "wrist",
+      "with a grid"
+     ],
+     "picture": "013_look.jpg"
+    },
+    {
+     "name": "look",
+     "args": "'agentview', grid=False, crop=(190, 270, 280, 350), zoom=3, tile=False",
+     "line": 2,
+     "steps": 0,
+     "asked": [
+      "agentview",
+      "enlarged 3 times"
+     ],
+     "picture": "014_look.jpg"
+    },
+    {
+     "name": "measure",
+     "args": "'wine bottle', cams='auto'",
+     "line": 3,
+     "steps": 0,
+     "box": [
+      0.641,
+      -0.057,
+      0.023,
+      0.141,
+      0.034,
+      0.017,
+      -24.0
+     ],
+     "asked": [
+      "wine bottle",
+      ""
+     ],
+     "answer": [
+      "at 0.641, -0.057, 0.023",
+      "14.1 \u00d7 3.4 \u00d7 1.7 cm, 2 cameras",
+      1
+     ]
+    }
+   ]
   },
   {
    "code": "for p in [(335,190),(320,220),(300,260),(280,300),(265,330),(270,320)]: print(p,robot.to_world('wrist',p))\nprint(robot.state())",
    "from": 156,
    "to": 156,
-   "seconds": 79.6
+   "seconds": 79.6,
+   "read": {
+    "text": "Move: at (0.600, -0.012, 0.227) pitch 90 yaw -1 roll 0  \u00b13 mm 1\u00b0  27 steps  [362 steps left]\nThing#7 'wine bottle'  center (0.641, -0.057, 0.023)  top 0.032  size 0.141\u00d70.034\u00d70.017  grip_yaw -24\u00b0  on z 0.015  2 views (agentview, wrist)\n\u2014 step 156 of 518 \u00b7 reply 10 of 60",
+    "pictures": [
+     "013_look.jpg",
+     "014_look.jpg"
+    ]
+   },
+   "tokens": [
+    18180,
+    95
+   ],
+   "thought": 6.5,
+   "calls": [
+    {
+     "name": "to_world",
+     "args": "'wrist', (335, 190)",
+     "line": 0,
+     "steps": 0,
+     "points": [
+      [
+       0.71,
+       -0.086,
+       0.017
+      ],
+      [
+       0.682,
+       -0.072,
+       0.017
+      ],
+      [
+       0.646,
+       -0.052,
+       0.025
+      ],
+      [
+       0.611,
+       -0.033,
+       0.028
+      ],
+      [
+       0.584,
+       -0.02,
+       0.026
+      ],
+      [
+       0.593,
+       -0.024,
+       0.027
+      ]
+     ],
+     "asked": [
+      "pixel 335, 190",
+      "wrist"
+     ],
+     "answer": [
+      "at 0.710, -0.086, 0.017",
+      "",
+      1
+     ],
+     "times": 6
+    },
+    {
+     "name": "state",
+     "args": "",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "",
+      ""
+     ],
+     "answer": [
+      "step 156 of 518",
+      "the arm's pose, the hand",
+      0
+     ]
+    }
+   ]
   },
   {
    "code": "m=robot.goto((0.584,-0.020,0.020),pitch=90,yaw=-24,grip='open'); print(m)\nif m.ok:\n g=robot.gripper('close'); print(g)\n if g.holding: print(robot.goto((0.584,-0.020,0.380)))\nrobot.look('all',tile=True)",
    "from": 156,
    "to": 230,
-   "seconds": 89.4
+   "seconds": 89.4,
+   "read": {
+    "text": "(335, 190) Spot (0.710, -0.086, 0.017) from wrist (335, 190) on the depth picture  (~0.9 mm per pixel)\n(320, 220) Spot (0.682, -0.072, 0.017) from wrist (320, 220) on the depth picture  (~0.9 mm per pixel)\n(300, 260) Spot (0.646, -0.052, 0.025) from wrist (300, 260) on the depth picture  (~0.9 mm per pixel)\n(280, 300) Spot (0.611, -0.033, 0.028) from wrist (280, 300) on the depth picture  (~0.9 mm per pixel)\n(265, 330) Spot (0.584, -0.020, 0.026) from wrist (265, 330) on the depth picture  (~0.9 mm per pixel)\n(270, 320) Spot (0.593, -0.024, 0.027) from wrist (270, 320) on the depth picture  (~0.9 mm per pixel)\nstep 156 of 518 (362 left)\narm: grasp point (0.600, -0.012, 0.227) pitch 90 yaw -1 roll 0  gripper open 1.00  (11 cm / 107\u00b0 from home)\n\u2014 step 156 of 518 \u00b7 reply 11 of 60",
+    "pictures": []
+   },
+   "tokens": [
+    18736,
+    119
+   ],
+   "thought": 7.1,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.584, -0.02, 0.02), pitch=90, yaw=-24, grip='open', dry_run=False",
+     "line": 0,
+     "steps": 27,
+     "target": [
+      0.584,
+      -0.02,
+      0.02
+     ],
+     "asked": [
+      "0.584, -0.020, 0.020",
+      "pitch 90\u00b0, yaw -24\u00b0, hand open"
+     ],
+     "answer": [
+      "arrived",
+      "3 mm off",
+      1
+     ]
+    },
+    {
+     "name": "gripper",
+     "args": "'close'",
+     "line": 2,
+     "steps": 8,
+     "asked": [
+      "close",
+      ""
+     ],
+     "answer": [
+      "holding something",
+      "3.8 cm wide",
+      1
+     ]
+    },
+    {
+     "name": "goto",
+     "args": "(0.584, -0.02, 0.38), dry_run=False",
+     "line": 3,
+     "steps": 39,
+     "target": [
+      0.584,
+      -0.02,
+      0.38
+     ],
+     "asked": [
+      "0.584, -0.020, 0.380",
+      ""
+     ],
+     "answer": [
+      "arrived",
+      "2 mm off",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 4,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "015_look.jpg"
+    }
+   ]
   },
   {
    "code": "print(robot.goto((0.660,-0.250,0.430),pitch=90,yaw=0))\nrobot.look('all',tile=True)\nrobot.look('wrist',grid=True)\nprint(robot.measure('rack'))",
    "from": 230,
    "to": 283,
-   "seconds": 98.2
+   "seconds": 98.2,
+   "read": {
+    "text": "Move: at (0.583, -0.019, 0.022) pitch 90 yaw -23 roll 0  \u00b13 mm 1\u00b0  27 steps  [335 steps left]\nGrip: closed on something ~3.8 cm wide (holding)  8 steps  [327 steps left]\nMove: at (0.585, -0.020, 0.378) pitch 90 yaw -24 roll 0  \u00b12 mm 0\u00b0  39 steps  [288 steps left]\n[picture attached: agentview, wrist, side by side]\n\u2014 step 230 of 518 \u00b7 reply 12 of 60",
+    "pictures": [
+     "015_look.jpg"
+    ]
+   },
+   "tokens": [
+    19590,
+    82
+   ],
+   "thought": 6.5,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.66, -0.25, 0.43), pitch=90, yaw=0, dry_run=False",
+     "line": 0,
+     "steps": 53,
+     "target": [
+      0.66,
+      -0.25,
+      0.43
+     ],
+     "asked": [
+      "0.660, -0.250, 0.430",
+      "pitch 90\u00b0, yaw 0\u00b0"
+     ],
+     "answer": [
+      "arrived",
+      "4 mm off; the grip went from 3.8 to 3.3 cm",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "016_look.jpg"
+    },
+    {
+     "name": "look",
+     "args": "'wrist', grid=True, tile=False",
+     "line": 2,
+     "steps": 0,
+     "asked": [
+      "wrist",
+      "with a grid"
+     ],
+     "picture": "017_look.jpg"
+    },
+    {
+     "name": "measure",
+     "args": "'rack', cams='auto'",
+     "line": 3,
+     "steps": 0,
+     "asked": [
+      "rack",
+      ""
+     ],
+     "answer": [
+      "not found",
+      "",
+      -1
+     ]
+    }
+   ]
   },
   {
    "code": "for p in [(175,130),(325,100),(175,220),(325,220),(175,310),(325,310),(175,380),(325,380),(160,130),(335,130)]: print(p,robot.to_world('wrist',p))\nrobot.look('agentview',crop=(0,110,170,300),zoom=3)\nprint(robot.state())",
    "from": 283,
    "to": 283,
-   "seconds": 106.8
+   "seconds": 106.8,
+   "read": {
+    "text": "Move: at (0.662, -0.251, 0.433) pitch 89 yaw 0 roll 0  \u00b14 mm 1\u00b0  53 steps  [235 steps left]\n  note: the gap between the fingers changed from 3.8 to 3.3 cm: what they hold turned or slid in them (it may have hit something) - look\nThing 'rack'  NOT FOUND: no 'rack' outlined in agentview, wrist\n  note: the words find by appearance: name how it looks (colour, shape, what it is), or point at it: robot.measure((cam, (x, y)))\n\u2014 step 283 of 518 \u00b7 reply 13 of 60",
+    "pictures": [
+     "016_look.jpg",
+     "017_look.jpg"
+    ]
+   },
+   "tokens": [
+    20674,
+    154
+   ],
+   "thought": 8.6,
+   "calls": [
+    {
+     "name": "to_world",
+     "args": "'wrist', (175, 130)",
+     "line": 0,
+     "steps": 0,
+     "points": [
+      [
+       0.909,
+       -0.117,
+       -0.012
+      ],
+      [
+       0.817,
+       -0.298,
+       0.298
+      ],
+      [
+       0.741,
+       -0.177,
+       0.228
+      ],
+      [
+       0.735,
+       -0.298,
+       0.298
+      ],
+      [
+       0.659,
+       -0.175,
+       0.223
+      ],
+      [
+       0.678,
+       -0.291,
+       0.331
+      ],
+      [
+       0.596,
+       -0.176,
+       0.228
+      ],
+      [
+       0.622,
+       -0.299,
+       0.295
+      ],
+      [
+       0.909,
+       -0.093,
+       -0.012
+      ],
+      [
+       0.797,
+       -0.305,
+       0.296
+      ]
+     ],
+     "asked": [
+      "pixel 175, 130",
+      "wrist"
+     ],
+     "answer": [
+      "at 0.909, -0.117, -0.012",
+      "",
+      1
+     ],
+     "times": 10
+    },
+    {
+     "name": "look",
+     "args": "'agentview', grid=False, crop=(0, 110, 170, 300), zoom=3, tile=False",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "agentview",
+      "enlarged 3 times"
+     ],
+     "picture": "018_look.jpg"
+    },
+    {
+     "name": "state",
+     "args": "",
+     "line": 2,
+     "steps": 0,
+     "asked": [
+      "",
+      ""
+     ],
+     "answer": [
+      "step 283 of 518",
+      "the arm's pose, the hand",
+      0
+     ]
+    }
+   ]
   },
   {
    "code": "for p in [(15,135),(110,165),(100,185),(15,185),(10,200),(100,205),(100,225),(10,225),(10,245),(100,245),(10,270),(100,270),(10,290),(100,290)]: print(p,robot.to_world('agentview',p))\nrobot.look('wrist',marks=[('world',(0.660,-0.250,0.250),'current xy'),('world',(0.660,-0.250,0.300),'above')])",
    "from": 283,
    "to": 283,
-   "seconds": 116.8
+   "seconds": 116.8,
+   "read": {
+    "text": "(175, 130) Spot (0.909, -0.117, -0.012) from wrist (175, 130) on the depth picture  (~1.6 mm per pixel)\n(325, 100) Spot (0.817, -0.298, 0.298) from wrist (325, 100) on the depth picture  (~0.7 mm per pixel)\n(175, 220) Spot (0.741, -0.177, 0.228) from wrist (175, 220) on the depth picture  (~0.9 mm per pixel)\n(325, 220) Spot (0.735, -0.298, 0.298) from wrist (325, 220) on the depth picture  (~0.7 mm per pixel)\n(175, 310) Spot (0.659, -0.175, 0.223) from wrist (175, 310) on the depth picture  (~0.9 mm per pixel)\n(325, 310) Spot (0.678, -0.291, 0.331) from wrist (325, 310) on the depth picture  (~0.6 mm per pixel)\n(175, 380) Spot (0.596, -0.176, 0.228) from wrist (175, 380) on the depth picture  (~0.9 mm per pixel)\n(325, 380) Spot (0.622, -0.299, 0.295) from wrist (325, 380) on the depth picture  (~0.7 mm per pixel)\n(160, 130) Spot (0.909, -0.093, -0.012) from wrist (160, 130) on the depth picture  (~1.6 mm per pixel)\n(335, 130) Spot (0.797, -0.305, 0.296) from wrist (335, 130) on the depth picture  (~0.7 mm per pixel)\nstep 283 of 518 (235 left)\narm: grasp point (0.662, -0.251, 0.433) pitch 89 yaw 0 roll 0  gripper closed, holding (3.3 cm; 3.8 cm when it closed)  (37 cm / 107\u00b0 from home)\n\u2014 step 283 of 518 \u00b7 reply 14 of 60",
+    "pictures": [
+     "018_look.jpg"
+    ]
+   },
+   "tokens": [
+    21849,
+    203
+   ],
+   "thought": 10.0,
+   "calls": [
+    {
+     "name": "to_world",
+     "args": "'agentview', (15, 135)",
+     "line": 0,
+     "steps": 0,
+     "points": [
+      [
+       -1.331,
+       -1.145,
+       -0.704
+      ],
+      [
+       0.555,
+       -0.207,
+       0.247
+      ],
+      [
+       0.607,
+       -0.211,
+       0.247
+      ],
+      [
+       0.695,
+       -0.286,
+       0.302
+      ],
+      [
+       0.709,
+       -0.29,
+       0.291
+      ],
+      [
+       0.648,
+       -0.203,
+       0.242
+      ],
+      [
+       0.69,
+       -0.196,
+       0.24
+      ],
+      [
+       0.75,
+       -0.279,
+       0.284
+      ],
+      [
+       0.785,
+       -0.269,
+       0.282
+      ],
+      [
+       0.721,
+       -0.191,
+       0.233
+      ],
+      [
+       0.82,
+       -0.26,
+       0.276
+      ],
+      [
+       0.767,
+       -0.182,
+       0.231
+      ],
+      [
+       0.533,
+       -0.42,
+       -0.011
+      ],
+      [
+       0.794,
+       -0.178,
+       0.224
+      ]
+     ],
+     "asked": [
+      "pixel 15, 135",
+      "agentview"
+     ],
+     "answer": [
+      "at -1.331, -1.145, -0.704",
+      "",
+      1
+     ],
+     "times": 14
+    },
+    {
+     "name": "look",
+     "args": "'wrist', grid=False, marks=[('world', (0.66, -0.25, 0.25), 'current xy'), ('world', (0.66, -0.25, 0.3), 'above')], tile=False",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "wrist",
+      "marks drawn in"
+     ],
+     "picture": "019_look.jpg"
+    }
+   ]
   },
   {
    "code": "m=robot.goto((0.660,-0.250,0.310),pitch=90,yaw=0); print(m)\nrobot.look('all',tile=True)\nif m.ok:\n print(robot.gripper('open'))\n print(robot.goto((0.660,-0.250,0.430)))\n robot.look('all',tile=True)",
    "from": 283,
    "to": 334,
-   "seconds": 126.8
+   "seconds": 126.8,
+   "read": {
+    "text": "(15, 135) Spot (-1.331, -1.145, -0.704) from agentview (15, 135) on the depth picture  (~4.8 mm per pixel)\n(110, 165) Spot (0.555, -0.207, 0.247) from agentview (110, 165) on the depth picture  (~1.4 mm per pixel)\n(100, 185) Spot (0.607, -0.211, 0.247) from agentview (100, 185) on the depth picture  (~1.4 mm per pixel)\n(15, 185) Spot (0.695, -0.286, 0.302) from agentview (15, 185) on the depth picture  (~1.2 mm per pixel)\n(10, 200) Spot (0.709, -0.290, 0.291) from agentview (10, 200) on the depth picture  (~1.2 mm per pixel)\n(100, 205) Spot (0.648, -0.203, 0.242) from agentview (100, 205) on the depth picture  (~1.3 mm per pixel)\n(100, 225) Spot (0.690, -0.196, 0.240) from agentview (100, 225) on the depth picture  (~1.3 mm per pixel)\n(10, 225) Spot (0.750, -0.279, 0.284) from agentview (10, 225) on the depth picture  (~1.1 mm per pixel)\n(10, 245) Spot (0.785, -0.269, 0.282) from agentview (10, 245) on the depth picture  (~1.1 mm per pixel)\n(100, 245) Spot (0.721, -0.191, 0.233) from agentview (100, 245) on the depth picture  (~1.2 mm per pixel)\n(10, 270) Spot (0.820, -0.260, 0.276) from agentview (10, 270) on the depth picture  (~1.1 mm per pixel)\n(100, 270) Spot (0.767, -0.182, 0.231) from agentview (100, 270) on the depth picture  (~1.2 mm per pixel)\n(10, 290) Spot (0.533, -0.420, -0.011) from agentview (10, 290) on the depth picture  (~1.7 mm per pixel)\n(100, 290) Spot (0.794, -0.178, 0.224) from agentview (100, 290) on the depth picture  (~1.1 mm per pixel)\n[picture attached: wrist (marks)]\n\u2014 step 283 of 518 \u00b7 reply 15 of 60",
+    "pictures": [
+     "019_look.jpg"
+    ]
+   },
+   "tokens": [
+    23193,
+    114
+   ],
+   "thought": 8.1,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.66, -0.25, 0.31), pitch=90, yaw=0, dry_run=False",
+     "line": 0,
+     "steps": 34,
+     "target": [
+      0.66,
+      -0.25,
+      0.31
+     ],
+     "asked": [
+      "0.660, -0.250, 0.310",
+      "pitch 90\u00b0, yaw 0\u00b0"
+     ],
+     "answer": [
+      "arrived",
+      "4 mm off",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 1,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "020_look.jpg"
+    },
+    {
+     "name": "gripper",
+     "args": "'open'",
+     "line": 3,
+     "steps": 11,
+     "asked": [
+      "open",
+      ""
+     ],
+     "answer": [
+      "open",
+      "7.1 cm",
+      0
+     ]
+    },
+    {
+     "name": "goto",
+     "args": "(0.66, -0.25, 0.43), dry_run=False",
+     "line": 4,
+     "steps": 6,
+     "target": [
+      0.66,
+      -0.25,
+      0.43
+     ],
+     "asked": [
+      "0.660, -0.250, 0.430",
+      ""
+     ],
+     "answer": [
+      "the task is done",
+      "the simulator reports success",
+      1
+     ]
+    }
+   ]
   }
  ]
 }

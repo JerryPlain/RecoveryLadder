@@ -1,0 +1,41 @@
+{
+ "t9_s18": [
+  "It measures the bottle. Nothing answers to the name “rack”.",
+  "So it points at the rack in the picture, and gets three outlines.",
+  "It takes the largest outline, and asks where fourteen pixels around it lie.",
+  "It opens the hand and rises. Measured again, the bottle lies flat on the table.",
+  "It reads five pixels along the bottle, and asks whether a lower pose can be reached.",
+  "It closes the hand 6 cm above the bottle, on nothing.",
+  "It measures the bottle again, and reads two pixels at its neck.",
+  "It goes for the neck, and stops 5 cm short.",
+  "It tries to rise. The arm presses on something, and backs off.",
+  "It goes back above the table, and looks again with both cameras.",
+  "Six pixels along the bottle become six places.",
+  "This time it goes all the way down, holds the bottle, and lifts it.",
+  "It carries the bottle over the rack. The bottle slides a little in the hand.",
+  "It looks past the bottle, and reads ten places on and around the rack.",
+  "Fourteen more, and two marks for where the bottle would go.",
+  "It lowers the bottle and opens the hand. The task is done."
+ ],
+ "t0_s17": [
+  "It outlines the handles. There are three.",
+  "It takes the second, and measures it.",
+  "Before it moves, it asks whether two poses can be reached.",
+  "It sets off. The arm presses on something, and backs off.",
+  "It goes home, tries three angles without moving, and takes 30 degrees.",
+  "The handles are in the wrist camera's view, but the words find nothing there.",
+  "So it points at one. Now both cameras agree on where it is.",
+  "It reaches for the handle, and stops 12 mm short.",
+  "It closes there and pulls. The handle slips out.",
+  "It looks again: the handle is not where it was.",
+  "It comes in flatter, at 15 degrees, closes, and pulls.",
+  "It still holds. Another 6 cm.",
+  "And another. The drawer is open: the task is done."
+ ],
+ "t5_s18": [
+  "It measures the plate and the stove in one picture.",
+  "It goes above the plate, and measures it again with both cameras.",
+  "It goes down to the rim, closes on it, and lifts.",
+  "It carries the plate to the front of the stove. The task is done on the way."
+ ]
+}

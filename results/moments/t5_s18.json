@@ -20,25 +20,293 @@
    "code": "print(robot.task)\nplate = robot.measure('plate')\nstove = robot.measure('stove')\nprint(plate)\nprint(stove)\nrobot.look('agentview', masks=plate.masks + stove.masks)",
    "from": 0,
    "to": 0,
-   "seconds": 9.0
+   "seconds": 9.0,
+   "read": {
+    "text": "# Task card\n\nInstruction (from the benchmark; it is authoritative): 'push the plate to the front of the stove'\nTask: libero_goal_swap_t5 (LIBERO-PRO, task 5 of libero_goal_swap)\nStep budget: 538 steps (27 s of simulated time) for the whole episode (used so far: 0). The episode ends by itself the moment the task is done.\nStart pose of the hand (robot.home() returns to it): grasp point (0.669, 0.011, 0.164), pitch 80 yaw -30 roll -22, gripper opening 0.24.\nThe arm frame has its origin at the arm's base plate, x forward (toward the workspace), y to the left, z up; the robot does not move.\nPictures 1-2 below: agentview (across the workspace, facing the robot and looking down at the table in front of it); wrist (on the hand, looking where the fingers point), at the start; they stay in the conversation.\n\nYou have up to 60 replies and 30 minutes for this episode; the simulation stands still while you think.",
+    "pictures": [
+     "001_start_agentview.jpg",
+     "002_start_wrist.jpg"
+    ]
+   },
+   "tokens": [
+    8656,
+    72
+   ],
+   "thought": 4.3,
+   "calls": [
+    {
+     "name": "task",
+     "args": "",
+     "line": 0,
+     "steps": 0,
+     "asked": [
+      "",
+      ""
+     ],
+     "answer": [
+      "the instruction",
+      "the budget, the start pose",
+      0
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "'plate', cams='auto'",
+     "line": 1,
+     "steps": 0,
+     "box": [
+      0.455,
+      -0.07,
+      -0.001,
+      0.086,
+      0.07,
+      0.008,
+      -16.0
+     ],
+     "asked": [
+      "plate",
+      ""
+     ],
+     "answer": [
+      "at 0.455, -0.070, -0.001",
+      "8.6 \u00d7 7.0 \u00d7 0.8 cm, 1 camera",
+      1
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "'stove', cams='auto'",
+     "line": 2,
+     "steps": 0,
+     "box": [
+      0.434,
+      0.231,
+      0.006,
+      0.212,
+      0.147,
+      0.025,
+      -31.0
+     ],
+     "asked": [
+      "stove",
+      ""
+     ],
+     "answer": [
+      "at 0.434, 0.231, 0.006",
+      "21.2 \u00d7 14.7 \u00d7 2.5 cm, 1 camera",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'agentview', grid=False, masks=[Mask#1 agentview 'plate' score 0.81  centroid (217, 256)  box (194, 239)-(244..., Mask#2 agentview 'stove' score 0.85  centroid (377, 245)  box (316, 204)-(428...], tile=False",
+     "line": 5,
+     "steps": 0,
+     "asked": [
+      "agentview",
+      "outlines drawn in"
+     ],
+     "picture": "003_look.jpg"
+    }
+   ]
   },
   {
    "code": "px, py, _ = plate.center\nsx, sy, _ = stove.center\nm = robot.goto((px, py + 0.04, 0.11), pitch=90, yaw=0, grip='open')\nprint(m)\nif m.ok:\n    plate = robot.measure(plate)\n    print(plate)\nrobot.look('all', tile=True)",
    "from": 0,
    "to": 26,
-   "seconds": 15.9
+   "seconds": 15.9,
+   "read": {
+    "text": "Task: push the plate to the front of the stove\nBudget: 538 steps; used 0, 538 left\nStart pose of the arm: grasp point (0.669, 0.011, 0.164) pitch 80 yaw -30 roll -22\nThing#1 'plate'  center (0.455, -0.070, -0.001)  top 0.003  size 0.086\u00d70.070\u00d70.008  grip_yaw -16\u00b0  on z -0.005  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\nThing#2 'stove'  center (0.434, 0.231, 0.006)  top 0.019  size 0.212\u00d70.147\u00d70.025  grip_yaw -31\u00b0  on z -0.006  1 view (agentview)\n  note: seen by agentview only: its far side is hidden, so the centre may lie up to half its depth toward that camera\n[picture attached: agentview (outlines)]\n\u2014 step 0 of 538 \u00b7 reply 1 of 60",
+    "pictures": [
+     "003_look.jpg"
+    ]
+   },
+   "tokens": [
+    9352,
+    110
+   ],
+   "thought": 5.5,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.4554, -0.0304, 0.11), pitch=90, yaw=0, grip='open', dry_run=False",
+     "line": 2,
+     "steps": 26,
+     "target": [
+      0.455,
+      -0.03,
+      0.11
+     ],
+     "asked": [
+      "0.455, -0.030, 0.110",
+      "pitch 90\u00b0, yaw 0\u00b0, hand open"
+     ],
+     "answer": [
+      "arrived",
+      "1 mm off",
+      1
+     ]
+    },
+    {
+     "name": "measure",
+     "args": "Thing#1 'plate'  center (0.455, -0.070, -0.001)  top 0.003  size 0.086\u00d70.070\u00d7..., cams='auto'",
+     "line": 5,
+     "steps": 0,
+     "box": [
+      0.457,
+      -0.043,
+      -0.0,
+      0.118,
+      0.105,
+      0.011,
+      0.0
+     ],
+     "asked": [
+      "plate",
+      "once more"
+     ],
+     "answer": [
+      "at 0.457, -0.043, -0.000",
+      "11.8 \u00d7 10.5 \u00d7 1.1 cm, 2 cameras",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 7,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "004_look.jpg"
+    }
+   ]
   },
   {
    "code": "px, py, _ = plate.center\nm = robot.goto((px, py + 0.05, 0.004), pitch=90, yaw=0)\nprint(m)\nif m.ok:\n    g = robot.gripper('close')\n    print(g)\n    if g.holding:\n        print(robot.goto(by=(0, 0, 0.10)))\nrobot.look('all', tile=True)",
    "from": 26,
    "to": 73,
-   "seconds": 23.8
+   "seconds": 23.8,
+   "read": {
+    "text": "Move: at (0.456, -0.030, 0.109) pitch 89 yaw 0 roll 0  \u00b11 mm 1\u00b0  26 steps  [512 steps left]\nThing#1 'plate'  center (0.457, -0.043, -0.000)  top 0.005  size 0.118\u00d70.105\u00d70.011 round  grip_yaw any  on z -0.005  2 views (agentview, wrist)\n  note: moved 2.8 cm since it was measured\n  note: other 'plate' seen: at (0.57, 0.00, 0.02) score 0.63; at (0.60, 0.12, 0.01) score 0.44\n[picture attached: agentview, wrist, side by side]\n\u2014 step 26 of 538 \u00b7 reply 2 of 60",
+    "pictures": [
+     "004_look.jpg"
+    ]
+   },
+   "tokens": [
+    10266,
+    123
+   ],
+   "thought": 6.2,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.4574, 0.0072, 0.004), pitch=90, yaw=0, dry_run=False",
+     "line": 1,
+     "steps": 18,
+     "target": [
+      0.457,
+      0.007,
+      0.004
+     ],
+     "asked": [
+      "0.457, 0.007, 0.004",
+      "pitch 90\u00b0, yaw 0\u00b0"
+     ],
+     "answer": [
+      "arrived",
+      "3 mm off",
+      1
+     ]
+    },
+    {
+     "name": "gripper",
+     "args": "'close'",
+     "line": 4,
+     "steps": 12,
+     "asked": [
+      "close",
+      ""
+     ],
+     "answer": [
+      "holding something",
+      "3.0 cm wide",
+      1
+     ]
+    },
+    {
+     "name": "goto",
+     "args": "None, by=(0, 0, 0.1), dry_run=False",
+     "line": 7,
+     "steps": 17,
+     "target": [
+      0.458,
+      0.01,
+      0.105
+     ],
+     "asked": [
+      "by z +0.100",
+      ""
+     ],
+     "answer": [
+      "arrived",
+      "3 mm off; the grip went from 3.0 to 0.7 cm",
+      1
+     ]
+    },
+    {
+     "name": "look",
+     "args": "'all', grid=False, tile=True",
+     "line": 8,
+     "steps": 0,
+     "asked": [
+      "both cameras",
+      ""
+     ],
+     "picture": "005_look.jpg"
+    }
+   ]
   },
   {
    "code": "print(robot.goto((sx + 0.19, sy + 0.02, 0.14)))\nrobot.look('all', tile=True)",
    "from": 73,
    "to": 94,
-   "seconds": 29.6
+   "seconds": 29.6,
+   "read": {
+    "text": "Move: at (0.455, 0.007, 0.006) pitch 90 yaw 0 roll 0  \u00b13 mm 0\u00b0  18 steps  [494 steps left]\nGrip: closed on something ~3.0 cm wide (holding)  12 steps  [482 steps left]\nMove: at (0.459, 0.010, 0.102) pitch 90 yaw 0 roll 0  \u00b13 mm 0\u00b0  17 steps  [465 steps left]\n  note: the gap between the fingers changed from 3.0 to 0.7 cm: what they hold turned or slid in them (it may have hit something) - look\n[picture attached: agentview, wrist, side by side]\n\u2014 step 73 of 538 \u00b7 reply 3 of 60",
+    "pictures": [
+     "005_look.jpg"
+    ]
+   },
+   "tokens": [
+    11159,
+    60
+   ],
+   "thought": 4.9,
+   "calls": [
+    {
+     "name": "goto",
+     "args": "(0.624, 0.2511, 0.14), dry_run=False",
+     "line": 0,
+     "steps": 21,
+     "target": [
+      0.624,
+      0.251,
+      0.14
+     ],
+     "asked": [
+      "0.624, 0.251, 0.140",
+      ""
+     ],
+     "answer": [
+      "the task is done",
+      "the simulator reports success",
+      1
+     ]
+    }
+   ]
   }
  ]
 }

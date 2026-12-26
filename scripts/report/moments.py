@@ -5,33 +5,21 @@
 
 They part at the stop, or at the step --at. An ending is a run of hand_over.py, or one of evaluate.py that was the same until then.
 
-Writes results/moments/<episode>.npz: the simulator's states up to that step and after it in each ending, the values and the corrections
-(step, value promised, value found, share delivered, size); and <episode>.json: how each ending went, and the code that the agent wrote, turn by
-turn, with the steps at which each turn's code began and ended.
+Writes results/moments/<episode>.npz: the simulator's states up to that step and after it in each ending, the actions, the values and the
+corrections (step, value promised, value found, share delivered, size) with the policy's own actions in their place; <episode>.json: how each
+ending went, and what passed between the agent and the simulator, turn by turn (agent_log.py); and <episode>_pictures/: what the agent saw.
 """
 import argparse
 import json
-import re
+import shutil
 from pathlib import Path
 
 import numpy as np
 
+import agent_log
 from recoveryladder.runs import REPO, rows_of
 
 OUT = REPO / "results" / "moments"
-LEFT = re.compile(r"\[(\d+) steps left\]")
-
-
-def turns_of(folder, budget, steps):
-    """The agent's turns: its code, and the first and last step taken while it ran."""
-    turns, at = [], 0
-    cells = [json.loads(line) for line in open(next(folder.rglob("cells.jsonl")))]
-    for i, cell in enumerate(cells):
-        left = LEFT.findall(cell["output"])
-        end = steps if i == len(cells) - 1 else budget - int(left[-1]) if left else at
-        turns.append({"code": cell["code"], "from": at, "to": end, "seconds": round(cell["t"], 1)})
-        at = end
-    return turns
 
 
 def main():
@@ -48,7 +36,8 @@ def main():
 
     first, after = load(args.first), {name: load(run) for name, run in endings.items()}
     at = args.at if args.at is not None else next(int(r["stop"]) for r in after.values() if "stop" in r)
-    data = {"first": first["states"][:at + 1], "values": first["values"][:at + 1], "corrections": first["corrections"]}
+    data = {"first": first["states"][:at + 1], "values": first["values"][:at + 1], "corrections": first["corrections"],
+            "first_actions": first["actions"][:at], "proposed": first["chunks"]}
     about = {"episode": args.episode, "stop": at, "endings": {}}
     for name, record in after.items():
         handed = "stop" in record                                    # a run of hand_over.py begins at the stop, one of evaluate.py at step 0
@@ -62,7 +51,10 @@ def main():
         if name == "restart":
             data["home"] = int((record["who"] == "home").sum())
         if name == "agent":
-            about["turns"] = turns_of(endings[name] / "data" / "agent" / args.episode, 600 - at, about["endings"][name]["steps"])
+            data["agent_actions"] = record["actions"]
+            log = next((endings[name] / "data" / "agent" / args.episode).rglob("cells.jsonl")).parent
+            about["turns"] = agent_log.turns(log, about["endings"][name]["steps"])
+            shutil.copytree(log / "pictures", OUT / f"{args.episode}_pictures", dirs_exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT / f"{args.episode}.npz", **{k: np.asarray(v, np.float32) for k, v in data.items()})
     (OUT / f"{args.episode}.json").write_text(json.dumps(about, indent=1) + "\n")
