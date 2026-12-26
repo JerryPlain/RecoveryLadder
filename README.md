@@ -112,7 +112,8 @@ All numbers are on **validation** episodes and recomputed from the ledgers in [`
 | agent, general model not trained for robots | – | 1 / 60 |
 | agent, Fast-RUA | – | **40 / 60** |
 
-- **Askew, the policy only lost its way.** Put back at its start, it mostly succeeds. An agent would be too much help.
+- **Askew, the policy only lost its way.** Put back at its start, it mostly succeeds. No agent was needed to
+  see that, and none has been tried here yet.
 - **Swapped, it knows the way to the wrong place.** Alone it fails all 60 of these episodes, and the first rung stops itself in all 60. It
   takes someone who looks again.
 - **Tools are not enough.** The same tools in the hands of a general 27-billion-parameter model rescue one episode of 60.
@@ -122,7 +123,7 @@ Per task, with intervals and times: [`results/tables.md`](results/tables.md).
 ## What it does not show
 
 - **A rescue counts when LIBERO says so**, which can be before the hand has let go. Asked again after the hand has opened and risen, **18 of the 40**
-  still count: 9 of 11 plates, 4 of 12 bottles, and 5 of 17 drawers, which all stay open but slip back below LIBERO's mark (`scripts/let_go.py`).
+  still count: 9 of 11 plates, 4 of 12 bottles and 5 of 17 drawers. All 17 drawers stay open, but 12 slip back below LIBERO's mark (`scripts/let_go.py`).
 - **The agent has practised.** Fast-RUA's training data contains these swapped tasks, at seeds between 0 and 9. It rescues 20 of 30 there and 20 of 30 on
   seeds 10 to 19, but that is still "an agent that knows such scenes", not "any agent".
 - **On swapped t3 the policy needs no help**: it succeeds in 20 of 20, in 14 with corrections, and in 18 with corrections that stop.
@@ -141,7 +142,7 @@ script that runs without it too.
 
 ```bash
 git clone https://github.com/JerryPlain/RecoveryLadder.git && cd RecoveryLadder
-bash setup/install.sh                 # openpi with LIBERO, LIBERO-PRO's scenes, π0.5: pinned versions, into external/
+bash setup/install.sh                 # openpi, LIBERO, LIBERO-PRO's scenes and π0.5, into external/
 bash setup/fetch_weights.sh           # the first rung for four tasks, 0.6 GB
 bash setup/check.sh                   # is everything in place?
 source setup/env.sh
@@ -152,8 +153,10 @@ The simulator needs Python 3.8 (`$LIBERO_PYTHON`), the models 3.11 (`$MODELS_PYT
 #### 2 · Climb the first rungs
 
 ```bash
+# the policy alone, then with corrections that stop: twenty episodes each
 "$LIBERO_PYTHON" scripts/evaluate.py --setting askew --split val --tasks 9 --limit 20 --tag t9_policy
-"$LIBERO_PYTHON" scripts/evaluate.py --setting askew --split val --tasks 9 --limit 20 --tag t9_ladder --correct checkpoints
+"$LIBERO_PYTHON" scripts/evaluate.py --setting askew --split val --tasks 9 --limit 20 --tag t9_ladder \
+    --correct checkpoints
 ```
 
 Each run writes one folder under `runs/`, with videos, tables, and every state and action. Add `--never-stop` for Back on Track as it is.
@@ -161,9 +164,12 @@ Each run writes one folder under `runs/`, with videos, tables, and every state a
 #### 3 · Hand over
 
 ```bash
-"$LIBERO_PYTHON" scripts/evaluate.py --setting swapped --split dev --tasks 9 --tag t9_ladder --correct checkpoints
-"$LIBERO_PYTHON" scripts/hand_over.py --source runs/swapped/evaluate/*_t9_ladder --to restart --draw 20 --tag t9_restart
-bash setup/install.sh agent           # Fast-RUA; says which models to fetch by hand
+"$LIBERO_PYTHON" scripts/evaluate.py --setting swapped --split dev --tasks 9 --tag t9_ladder \
+    --correct checkpoints
+"$LIBERO_PYTHON" scripts/hand_over.py --source runs/swapped/evaluate/*_t9_ladder \
+    --to restart --draw 20 --tag t9_restart
+
+bash setup/install.sh agent           # Fast-RUA; it says which models to fetch by hand
 sbatch slurm/agent.sbatch --source runs/swapped/evaluate/*_t9_ladder --draw 20 --tag t9_agent
 ```
 

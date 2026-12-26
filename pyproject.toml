@@ -32,6 +32,9 @@ addopts = "-p no:hydra_pytest"         # LIBERO brings hydra, whose plugin does 
 line-length = 140
 target-version = "py38"
 
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/test_agent.py" = ["E402"]                        # it needs Fast-RUA on the path first
 "scripts/agent_check.py" = ["E702", "F821"]             # cells for the agent's shell, where `robot` exists
