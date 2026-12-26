@@ -25,48 +25,39 @@ SHORT = {0: "open the\ndrawer", 3: "bowl into\nthe drawer", 5: "push\nthe plate"
 
 
 def takeaway(scenes):
-    """How much help it took, by the way the policy failed: the smallest help that does it is in colour."""
-    fig, ax = canvas(3.68)
-    after = ledger("after_the_stop")
+    """When small corrections can be enough, and when it takes an agent: one row for each way to fail."""
+    fig, ax = canvas(3.62)
+    failed = {s: [r for r in ledger(name) if not int(r["policy"])] for s, name in (("askew", "askew_val"), ("swapped", "swapped_dev"))}
+    after = [r for r in ledger("after_the_stop") if r["to"] == "agent"]
+    left, w, h, gap = (39.6, 70.6), 29.4, 15.8, 1.4
 
-    def rescued(rows, name="success"):
-        return sum(int(r[name]) for r in rows), len(rows)
+    ax.text(0.4, 40.6, "Why \u03c00.5 fails", fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
+    for x, title, text in zip(left, ("Small corrections", "An agent"), ("five steps are changed, then \u03c00.5 goes on", "has the arm to the end: looks, writes code")):
+        ax.text(x + 1.4, 40.6, title, fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
+        ax.text(x + 1.4, 37.9, text, fontsize=8.5, color=C["text"], va="center")
+    arrow(ax, (57.8, 40.6), (70.6, 40.6), colour=C["policy"], lw=1.5)
+    ax.text(63.9, 41.6, "two broken promises", fontsize=7.6, color=C["policy"], ha="center", va="bottom")
 
-    def corrected(setting):
-        return rescued([r for r in ledger(setting) if not int(r["policy"])], "ladder")
-
-    def helped(setting, to):
-        return rescued([r for r in after if (r["setting"], r["to"]) == (setting, to)])
-
-    left, w, gap, h = (39.6, 60.2, 80.8), 19.2, 1.4, 15.8
-    for x, title, text in zip(left, ("Small corrections", "A fresh start", "An agent"),
-                              ("a planner nudges the hand", "lets go, goes home, \u03c00.5 again", "looks, measures, writes code")):
-        ax.text(x + 1.2, 41.2, title, fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
-        ax.text(x + 1.2, 38.5, text, fontsize=8.4, color=C["text"], va="center")
-    ax.text(0.4, 41.2, "Why it fails", fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
-    arrow(ax, (39.8, 35.7), (99.6, 35.7), lw=1.2)
-    ax.text(69.7, 35.7, "  more help  ", fontsize=8.6, style="italic", color=C["muted"], ha="center", va="center", bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5}, zorder=4)
-    rows = (("askew", "It lost its way", "The arm starts askew. \u03c00.5\nknows the task, but misses\nby a few centimetres.", "askew_val", {0: "correct", 1: "ladder"}),
-            ("swapped", "The world has changed", "Rack and cabinet have traded\nplaces. \u03c00.5 goes to where\nthe rack used to be.", "swapped_dev", {2: "ladder"}))
-    for k, (setting, title, text, name, enough) in enumerate(rows):
+    rows = (("askew", "It lost its way", "The arm starts askew. \u03c00.5\nknows the task, but misses\nby a few centimetres."),
+            ("swapped", "The world has changed", "Rack and cabinet have traded\nplaces. \u03c00.5 goes to where\nthe rack used to be."))
+    for k, (setting, title, text) in enumerate(rows):
         y = 17.4 - k * (h + gap)
         picture(ax, plt.imread(scenes / f"fails_{setting}.png"), 0.4, y, h, h)
         ax.text(17.8, y + h - 2.0, title, fontsize=11.6, fontweight="bold", color=C["ink"], va="center")
         ax.text(17.8, y + h - 4.3, text, fontsize=8.6, color=C["text"], va="top", linespacing=1.45)
-        for i, (x, count, of) in enumerate(zip(left, (corrected(name), helped(setting, "restart"), helped(setting, "agent")),
-                                               ("of its failures", "of those it stopped on", "of those it stopped on"))):
-            kind = enough.get(i)
-            card(ax, x, y, w, h, kind or "stop")
-            good, tried = count
-            colour = C[kind] if kind else C["muted"]
-            if not tried:
+        cells = (([int(r["ladder"]) for r in failed[setting]], "correct", "failures rescued"),
+                 ([int(r["success"]) for r in after if r["setting"] == setting], "ladder", "rescued after the stop"))
+        for x, (rescues, kind, of) in zip(left, cells):
+            does = any(rescues)
+            card(ax, x, y, w, h, kind if does else "stop")
+            if not rescues:
                 ax.text(x + 1.4, y + h / 2, "not run yet", fontsize=10, style="italic", color=C["muted"], va="center")
                 continue
-            ax.text(x + 1.4, y + 10.9, f"{100 * good / tried:.0f} %", fontsize=21 if kind else 17, fontweight="bold", color=colour, va="center")
-            ax.text(x + 1.4, y + 6.6, f"{good} of {tried} rescued,", fontsize=8.8, color=C["ink"] if kind else C["text"], va="center")
-            ax.text(x + 1.4, y + 4.5, of, fontsize=8.4, color=C["text"], va="center")
-            ax.add_patch(plt.Rectangle((x + 1.4, y + 1.6), w - 2.8, 0.9, facecolor="white", lw=0))
-            ax.add_patch(plt.Rectangle((x + 1.4, y + 1.6), (w - 2.8) * good / tried, 0.9, facecolor=colour, lw=0))
+            share, colour = np.mean(rescues), C[kind] if does else C["muted"]
+            ax.text(x + 1.4, y + 10.9, f"{100 * share:.0f} %", fontsize=23, fontweight="bold", color=colour, va="center")
+            ax.text(x + 1.4, y + 6.4, f"{sum(rescues)} of {len(rescues)} {of}", fontsize=9.4, color=C["ink"], va="center")
+            ax.add_patch(plt.Rectangle((x + 1.4, y + 2.4), w - 2.8, 1.1, facecolor="white", lw=0))
+            ax.add_patch(plt.Rectangle((x + 1.4, y + 2.4), (w - 2.8) * share, 1.1, facecolor=colour, lw=0))
     save(fig, OUT / "takeaway", pad=0.04)
 
 

@@ -189,18 +189,19 @@ def learn(ax, y):
 def hand_over(ax, scenes, y):
     """d: whoever comes after the stop."""
     x = 34.5
-    panel(ax, x, y, 65.2, 17.8, "d", "Hand over", "from the very step of the stop")
-    cards = (("\u03c00.5 goes on", "same policy,\nleft alone", POLICY, "goes_on", 18.6), ("Fresh start", "lets go, goes\nhome, then\n\u03c00.5 again", PLAN, "fresh_start", 18.6),
-             ("Agent", "looks, measures,\nwrites code", HAND, "agent", 23.6))
+    panel(ax, x, y, 65.2, 17.8, "d", "Hand over")
+    cards = (("Agent", "looks, measures,\nwrites code", HAND, "agent", 22.0), ("\u03c00.5 goes on", "same policy,\nleft alone", GREY, "goes_on", 18.8),
+             ("Fresh start", "lets go, goes\nhome, then\n\u03c00.5 again", GREY, "fresh_start", 18.8))
     left = x + 1.5
+    code = left + 8.9
+    label(ax, left + 23.9, y + 14.3, "for comparison", GREY, 8.6, ha="left", fontstyle="italic")
     for title, text, colour, name, w in cards:
         ax.add_patch(FancyBboxPatch((left, y + 1.5), w, 11.6, boxstyle="round,pad=0,rounding_size=0.9", facecolor="white", edgecolor=colour, lw=1.15, zorder=2))
         picture(ax, plt.imread(scenes / f"{name}.png"), left + 0.7, y + 2.2, 7.4, 10.2, radius=0.6)
         ax.images[-1].set_zorder(3)
         label(ax, left + 8.9, y + 11.2, title, colour, 9.6, ha="left", fontweight="bold")
         label(ax, left + 8.9, y + 9.7, text, ha="left", va="top", size=8.2)
-        left += w + 0.7
-    code = left - 0.7 - 23.6 + 8.9
+        left += w + (1.9 if name == "agent" else 0.7)
     for i, line in enumerate(("measure('rack')", "goto(\u2026)", "gripper('open')")):
         ax.text(code, y + 5.6 - 1.4 * i, line, fontsize=6.6, family="DejaVu Sans Mono", color=HAND, va="center", zorder=5)
 

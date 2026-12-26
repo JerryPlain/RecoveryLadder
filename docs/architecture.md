@@ -3,7 +3,7 @@
 How the ladder is built, with every setting, and which choices are ours because the paper it follows is silent.
 The code is short; each part names its file.
 
-<p align="center"><img src="assets/pipeline.png" width="100%" alt="The pipeline in four parts. Watch: the policy acts, and the value V reads how far the state is from success. Correct: the world model imagines 256 changed action sequences, V scores them, the best one is executed. Judge: the drop of V that was promised against the drop that came. Hand over: to the policy, a fresh start or an agent."/></p>
+<p align="center"><img src="assets/pipeline.png" width="100%" alt="The pipeline in four parts. Watch: the policy acts, and the value V reads how far the state is from success. Correct: the world model imagines 256 changed action sequences, V scores them, the best one is executed. Judge: the drop of V that was promised against the drop that came. Hand over: to an agent; for comparison, the policy goes on or starts afresh."/></p>
 
 | In the figure | Code |
 |---|---|

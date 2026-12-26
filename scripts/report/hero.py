@@ -200,25 +200,24 @@ def code(d, box, text):
 
 
 def counts():
-    """What the last picture reports, from the ledgers: rescued and tried, by small corrections and after the stop, in both settings."""
-    after = ledger("after_the_stop")
-
+    """What the last picture reports, from the ledgers: failures that small corrections rescue, how many of these need only one or two, failures that
+    the agent rescues, and what small corrections make of those."""
     def share(rows, column):
         return f"{sum(int(r[column]) for r in rows)} of {len(rows)}"
 
-    return (share([r for r in ledger("askew_val") if not int(r["policy"])], "ladder"),
-            share([r for r in after if (r["setting"], r["to"]) == ("askew", "restart")], "success"),
-            share([r for r in after if (r["setting"], r["to"]) == ("swapped", "agent")], "success"),
-            share([r for r in ledger("swapped_dev") if not int(r["policy"])], "ladder"))
+    askew, swapped = ([r for r in ledger(name) if not int(r["policy"])] for name in ("askew_val", "swapped_dev"))
+    agent = [r for r in ledger("after_the_stop") if (r["setting"], r["to"]) == ("swapped", "agent")]
+    few = sum(int(r["ladder"]) and int(r["ladder_corrections"]) <= 2 for r in askew)
+    return share(askew, "ladder"), str(few), share(agent, "success"), share(swapped, "ladder")
 
 
 def takeaway(folder, frames):
     """The last picture: the two acts, and how often it went like that."""
     image = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(image)
-    corrected, restarted, agent, moved = counts()
+    corrected, few, agent, moved = counts()
     write(d, (W / 2, 24), "How much help does it take?", 38, INK, "Semibold", "ma")
-    parts = (("It only lost its way", "A small correction can be enough.", GOLD, (corrected, "failures, by small corrections"), (restarted, "of the rest, by a fresh start")),
+    parts = (("It only lost its way", "A small correction can be enough.", GOLD, (corrected, "failures, by small corrections"), (few, "of them with only one or two")),
              ("The world has changed", "It takes an agent that looks again.", BLUE, (agent, "failures, by an agent"), (moved, "by small corrections")))
     for k, (what, answer, colour, count, other) in enumerate(parts):
         x = X["left" if k == 0 else "right"]
