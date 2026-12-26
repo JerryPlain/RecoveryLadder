@@ -48,12 +48,14 @@ class Scene:
         mujoco.mj_normalizeQuat(self.model, self.data.qpos)
         self.sim.forward()
 
-    def picture(self, size, azimuth):
+    def picture(self, size, camera):
+        """``camera`` is the azimuth of ours, or the name of one of the robot's."""
         if size not in self.renderers:
             self.renderers[size] = mujoco.Renderer(self.model, size[1], size[0])
-        camera = mujoco.MjvCamera()
-        camera.lookat[:], camera.distance, camera.elevation = VIEWS[size]
-        camera.azimuth = azimuth
+        if not isinstance(camera, str):
+            ours = mujoco.MjvCamera()
+            ours.lookat[:], ours.distance, ours.elevation = VIEWS[size]
+            ours.azimuth, camera = camera, ours
         self.renderers[size].update_scene(self.data, camera, self.option)
         return self.renderers[size].render()
 

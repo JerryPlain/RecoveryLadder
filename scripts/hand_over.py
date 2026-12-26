@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -109,7 +110,8 @@ def with_agent(chosen, args, run):
     from rua_harness.benches import daemon
 
     from recoveryladder.handover import agent
-    fast_rua, envs, address = Path(os.environ["FAST_RUA_DIR"]), {}, run.dir / "agent.sock"
+    fast_rua, envs = Path(os.environ["FAST_RUA_DIR"]), {}
+    address = Path(tempfile.mkdtemp(prefix="ladder-")) / "agent.sock"                # a socket's path may have about 100 characters
     settings = {**AGENT_SETTINGS, "api_base": args.api_base or "", "model": args.model, "sam3_url": args.sam3_url or "",
                 "script": args.script and os.path.abspath(args.script)}
     for episode, record, stop in chosen:

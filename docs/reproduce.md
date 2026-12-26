@@ -74,6 +74,7 @@ for k in $(seq 0 11); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render
 MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_settings.py t5_val277 t9_s18 --out frames
 "$MODELS_PYTHON" scripts/report/hero.py --frames frames                 # docs/assets/hero.mp4 and .gif
 "$MODELS_PYTHON" scripts/report/figures.py --scenes frames              # with the two figures that show scenes
+"$MODELS_PYTHON" scripts/report/pipeline.py --scenes frames             # the figure of the method
 "$LIBERO_PYTHON" scripts/report/export_demo.py t9_s18 t0_s17 t5_s18     # docs/demo/data
 python -m http.server -d docs                                           # the page, at localhost:8000
 ```

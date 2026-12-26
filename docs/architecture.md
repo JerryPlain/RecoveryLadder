@@ -3,14 +3,15 @@
 How the ladder is built, with every setting, and which choices are ours because the paper it follows is silent.
 The code is short; each part names its file.
 
-```
-                    every step                    when the alarm rings               two in a row fall short
-  policy (frozen) ─────────────► value, alarm ─────────────────────► planner ─────────────────────► hand over
-  π0.5, 5 actions               correct/value.py                    correct/planner.py             handover/takeover.py
-  at a time                     correct/alarm.py                    correct/world_model.py         handover/agent.py
-        ▲                                                                 │
-        └──────────────────── 5 corrected actions, then the policy again ─┘          the rule: stop.py
-```
+<p align="center"><img src="assets/pipeline.png" width="100%" alt="The pipeline in four parts. Watch: the policy acts, and the value V reads how far the state is from success. Correct: the world model imagines 256 changed action sequences, V scores them, the best one is executed. Judge: the drop of V that was promised against the drop that came. Hand over: to the policy, a fresh start or an agent."/></p>
+
+| In the figure | Code |
+|---|---|
+| **a** Watch: the state, the value, the alarm | `correct/features.py`, `correct/value.py`, `correct/alarm.py` |
+| **b** Correct: the search, the world model | `correct/planner.py`, `correct/world_model.py` |
+| **c** Judge: the rule | `stop.py` |
+| **d** Hand over | `handover/takeover.py`, `handover/agent.py` |
+| The loop around them | `loop.py` |
 
 Three processes take part. LIBERO's environment (Python 3.8) runs the episode; it starts a server for the policy (`scripts/policy_server.py`, JAX)
 and one for the corrections (`scripts/correction_server.py`, PyTorch), both speaking openpi's websocket protocol.

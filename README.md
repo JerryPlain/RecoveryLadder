@@ -41,13 +41,22 @@ a policy that is never changed, and measures what each rung is worth from the ve
 
 ## Method
 
-**1 · The policy acts.** [π0.5](https://github.com/Physical-Intelligence/openpi) with its released LIBERO weights. Nothing here ever trains it.
+<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="The pipeline in four parts. Watch: the policy acts, and the value V reads how far the state is from success. Correct: the world model imagines 256 changed action sequences, V scores them, the best one is executed. Judge: the drop of V that was promised against the drop that came. Hand over: to the policy, a fresh start or an agent."/></p>
 
-**2 · Small corrections.** An ensemble of five value networks reads how far the policy is from success at every step. When the value rises above a
-threshold that falls with time, a planner searches in a learned world model for the correction of the policy's next actions, about a
-centimetre in size, that brings the value down the most. Five steps of it are executed, then the policy goes on.
+Two small networks are learned for each task, both from 200 of the policy's own episodes:
 
-**3 · Stop.** A correction comes with a promise: the drop of the value that the world model imagined. Five steps later the real drop is known.
+| | reads | answers |
+|---|---|---|
+| **Value** $V$ | a state $s_t$ | how far is this from success? |
+| **World model** $\varphi$ | a state $s_t$ and an action $a_t$ | what will the next state $\hat{s}_{t+1}$ be? |
+
+**a · Watch.** [π0.5](https://github.com/Physical-Intelligence/openpi) acts with its released LIBERO weights; nothing here ever trains it. $V$, the mean of
+five networks, reads every state. The alarm rings when it rises above a threshold that falls with time.
+
+**b · Correct.** A planner searches for the change of the policy's next actions, about a centimetre in size, that brings $V$ down the most. It tries each
+candidate in $\varphi$, not on the robot. Five steps of the best one are executed, then the policy goes on.
+
+**c · Judge.** A correction comes with a promise: the drop of the value that the world model imagined. Five steps later the real drop is known.
 
 $$\text{share delivered} = \frac{V(s_t) - V(s_{t+5})}{V(s_t) - V(\hat{s}_{t+5})}$$
 
@@ -58,7 +67,7 @@ asked not of the size of a step but of a kind of help. It needs nothing that the
 
 <sub>The episode of the video. The first correction delivers what it promised. The next two do not, and the rule stops them at step 82.</sub>
 
-**4 · Hand over.** From the step of the stop, someone else has the arm:
+**d · Hand over.** From the step of the stop, someone else has the arm:
 
 | | what it does | what it costs |
 |---|---|---|
