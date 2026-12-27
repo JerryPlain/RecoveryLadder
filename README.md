@@ -2,7 +2,7 @@
 
 # RecoveryLadder
 
-**How much help does a failing robot policy need?**
+**Rescuing Failing VLA Policies with World Models and Robot-Use Agents**
 
 [![Python](https://img.shields.io/badge/python-3.8%20%C2%B7%203.11-3776AB?logo=python&logoColor=white)](#1--install)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org)
@@ -23,7 +23,7 @@ what would have happened otherwise: the policy alone in <b>red</b>, more and mor
 
 </div>
 
-A trained robot policy is about to fail. **When is a small correction enough, and when does it take an agent?** RecoveryLadder starts with the
+**How much help does a failing robot policy need?** Sometimes a small correction is enough, and sometimes it takes an agent. RecoveryLadder starts with the
 small help: a few corrected steps, then the policy goes on. When that stops working, it notices, and hands the arm to an agent. The policy itself is never changed.
 
 <p align="center"><img src="docs/assets/takeaway.png" width="100%" alt="When the arm is a little off, small corrections rescue 263 of 550 failures. When things have moved, they rescue 0 of 60, and an agent that takes over after two broken promises rescues 40 of 60."/></p>
@@ -262,7 +262,7 @@ RecoveryLadder/
 ```bibtex
 @software{zhou2026recoveryladder,
   author = {Zhou, Shijie},
-  title  = {{RecoveryLadder}: How Much Help Does a Failing Robot Policy Need?},
+  title  = {{RecoveryLadder}: Rescuing Failing VLA Policies with World Models and Robot-Use Agents},
   url    = {https://github.com/JerryPlain/RecoveryLadder},
   year   = {2026},
 }
