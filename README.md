@@ -54,8 +54,8 @@ Two small networks are learned for each task, both from 200 of the policy's own 
 **a · Watch.** [π0.5](https://github.com/Physical-Intelligence/openpi) acts with its released LIBERO weights; nothing here ever trains it. $V$, the mean of
 five networks, reads every state. The alarm rings when it rises above a threshold that falls with time.
 
-**b · Correct.** A planner searches for the change of the policy's next actions, about a centimetre in size, that brings $V$ down the most. It tries each
-candidate in $\varphi$, not on the robot. Five steps of the best one are executed, then the policy goes on.
+**b · Correct.** A planner, the cross-entropy method, searches for the change of the policy's next ten actions, a few centimetres in all, that brings $V$
+down the most. It tries each candidate in $\varphi$, not on the robot. Five steps of the best one are executed, then the policy goes on.
 
 **c · Judge.** A correction comes with a promise: the drop of the value that the world model imagined. Five steps later the real drop is known.
 
