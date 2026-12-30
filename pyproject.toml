@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "recoveryladder"
 version = "0.1.0"
-description = "How much help does a failing robot policy need? Small corrections first, and an agent once they stop helping."
+description = "Helps a robot policy (VLA) that is about to fail. Small corrections planned with a learned world model come first, and when they no longer help, an agent that writes code takes over. Tested in simulation on LIBERO."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Shijie Zhou"}]

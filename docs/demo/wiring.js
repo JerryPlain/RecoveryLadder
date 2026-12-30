@@ -82,18 +82,18 @@ export function wiring(width, { picture, row, rows, at, limit, real, expected, s
   const [px, py] = middle(L.policy);
   const [, my] = middle(L.model);
   const steps = [
-    ["V: how far is the robot from success?", L.picture.at.map(shot).join("") + text(...L.picture.label, `s${low("t")}: 2 pictures, arm`, "small", "start") + rated(0, seen, [[at, "mean of 3", ""], "&gt;", [limit, "limit", ""]], "alarm", "alarm") + box([vx, vy, vw, vh], "V", "", 1)],
+    ["Value function V, which estimates how far the robot is from success", L.picture.at.map(shot).join("") + text(...L.picture.label, `s${low("t")}: 2 images, arm pose`, "small", "start") + rated(0, seen, [[at, "mean of 3", ""], "&gt;", [limit, "threshold", ""]], "alarm", "alarm") + box([vx, vy, vw, vh], "V", "", 1)],
     [
-      "Planner: what else could the robot do?",
+      "Planner, which searches for better actions",
       wire(L.toPolicy) + box(L.policy, "π0.5") + wire([[L.policy[0] + L.policy[2], py], [L.planner[0] - 4, py]]) + text((px + L.policy[2] / 2 + L.planner[0]) / 2, py - 8, `a${low("π")}`, "letter") + wire(L.loop.wire) + L.loop.labels.map(([x, y, words]) => text(x, y, words, "small")).join("") + box(L.planner, "Planner", "CEM search", 2),
     ],
     [
-      "World model: what would each version lead to?",
+      "World model, which predicts the result of each candidate",
       wire(L.toModel) + wire([[L.planner[0] + L.planner[2], my], [L.model[0] - 4, my]]) + text(...L.versions, "256 × a", "letter") + wire(L.ahead.wire) + text(L.ahead.label[0], L.ahead.label[1], `ŝ${low("t+1")}…ŝ${low("t+10")}`, "letter", L.ahead.label[2]) + box(L.rates, "V") + box(L.model, "World model", "φ", 3),
     ],
     [
-      "Action: does it come true?",
-      wire(L.best.wire) + text(...L.best.label, "a*, 5 moves", "letter") + text((L.robot[2] + vx) / 2, line + L.last - 8, `s${low("t+5")}`, "letter") + rated(L.last, L.robot[2], [[real, "real", "told"], "vs", [expected, "predicted", "ahead"]], share > 1 ? "&gt;100 %" : `${Math.max(-999, Math.round(100 * share))} %`.replace("-", "−"), `told ${kept ? "kept" : "broken"}`, "came true") + box([vx, vy + L.last, vw, vh], "V") + box(L.robot, "Robot", "", 4),
+      "Action, with the measured result next to the predicted one",
+      wire(L.best.wire) + text(...L.best.label, "a*, 5 steps", "letter") + text((L.robot[2] + vx) / 2, line + L.last - 8, `s${low("t+5")}`, "letter") + rated(L.last, L.robot[2], [[real, "measured", "told"], "vs", [expected, "predicted", "ahead"]], share > 1 ? "&gt;100 %" : `${Math.max(-999, Math.round(100 * share))} %`.replace("-", "−"), `told ${kept ? "kept" : "broken"}`, "reached") + box([vx, vy + L.last, vw, vh], "V") + box(L.robot, "Robot", "", 4),
     ],
   ];
   return `<svg viewBox="0 0 ${L.size.join(" ")}" style="--text:${L.text}px">${steps.map(([about, inside], i) => `<g data-step="${i}" role="button" tabindex="0" aria-label="${about}">${inside}</g>`).join("")}</svg>`;

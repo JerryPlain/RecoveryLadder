@@ -4,23 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RecoveryLadder: Rescuing Failing VLA Policies with World Models and Robot-Use Agents</title>
-    <meta name="description" content="A frozen robot policy is about to fail. Watch it be corrected, stopped, and handed to an agent; and follow, turn by turn, what the agent sees, which tools it calls, what comes back, and how the arm moves." />
+    <meta name="description" content="RecoveryLadder helps a robot policy that starts to fail. Small corrections computed with a world model are tried first, and an agent that writes code takes over when they no longer help." />
     <meta property="og:title" content="RecoveryLadder: Rescuing Failing VLA Policies with World Models and Robot-Use Agents" />
-    <meta property="og:description" content="A frozen robot policy is about to fail. Watch it be corrected, stopped, and handed to an agent; and follow, turn by turn, what the agent sees, which tools it calls, what comes back, and how the arm moves." />
+    <meta property="og:description" content="RecoveryLadder helps a robot policy that starts to fail. Small corrections computed with a world model are tried first, and an agent that writes code takes over when they no longer help." />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="demo/showcase.css?v=d87dbe57ab" />
-    <link rel="stylesheet" href="demo/demo.css?v=10" />
+    <link rel="stylesheet" href="demo/demo.css?v=11" />
     <script type="importmap">
       {
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
           "./demo/stage.js": "./demo/stage.js?v=1",
-          "./demo/room.js": "./demo/room.js?v=1"
+          "./demo/room.js": "./demo/room.js?v=1",
+          "./demo/stories.js": "./demo/stories.js?v=2",
+          "./demo/wiring.js": "./demo/wiring.js?v=2"
         }
       }
     </script>
@@ -41,21 +43,21 @@
         <div class="hero">
           <div>
             <h1>RecoveryLadder</h1>
-            <p class="hero__line">How much help does a failing robot policy need?</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:51</span></a>
+            <p class="hero__line">When a robot policy starts to fail, small corrections help it first. If they are not enough, an agent takes over.</p>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch the video <span>2:51</span></a>
           </div>
           <dl class="story">
             <div>
-              <dt>Why</dt>
-              <dd>A trained robot policy fails when the world shifts a little. <b>A nudge is cheap but often too small</b>; an agent that writes code can do far more, and takes minutes.</dd>
+              <dt>Motivation</dt>
+              <dd>A trained robot policy, such as the vision-language-action model π0.5, often fails when the scene differs a little from its training. Small corrections of its movements are cheap but often not enough. An agent that writes code can do more, but it needs minutes.</dd>
             </div>
             <div>
               <dt>Goal</dt>
-              <dd>Leave the policy frozen, climb <b>one rung of help at a time</b>, and let the robot notice by itself when a rung has stopped working.</dd>
+              <dd>Leave the policy unchanged and begin with small corrections. The robot should detect during the episode when they no longer help, and only then hand over to the agent.</dd>
             </div>
             <div>
-              <dt>Outcome</dt>
-              <dd><b>Knowing when to stop pays twice.</b> Success rises from 54 to 66&nbsp;% with a fifth of the corrections, and what is still stuck can be handed on.</dd>
+              <dt>Result</dt>
+              <dd>When the arm starts in a twisted pose, the success rate rises from 54 to 66&nbsp;%. When objects have swapped places, the agent rescues 40 of 60 failed episodes.</dd>
             </div>
           </dl>
         </div>
@@ -63,15 +65,15 @@
         <section class="compare" id="compare">
           <div class="compare__head">
             <div>
-              <h2>Same moment, different help</h2>
+              <h2>Comparison of the two kinds of help</h2>
               <div class="compare__task">
                 <div class="seg" role="group" aria-label="Task">
                   <button type="button" data-task="t0" class="is-on">Drawer</button><button type="button" data-task="t9">Bottle</button><button type="button" data-task="t5">Plate</button><button type="button" data-task="t3">Bowl</button>
                 </div>
-                <p id="compareTask">&ldquo;Open the middle drawer.&rdquo; <span>π0.5 fails twice, for two different reasons.</span></p>
+                <p id="compareTask">&ldquo;Open the middle drawer.&rdquo; <span>π0.5 fails in both scenes below.</span></p>
               </div>
             </div>
-            <p class="key"><span><i></i>help differs from here</span><span><i style="--c: var(--gold)"></i>a small correction</span><span><i style="--c: var(--ours)"></i>the agent</span></p>
+            <p class="key"><span><i></i>step from which the help differs</span><span><i style="--c: var(--gold)"></i>a small correction</span><span><i style="--c: var(--ours)"></i>the agent</span></p>
             <div class="compare__keys">
               <div class="speeds" id="compareSpeeds" role="group" aria-label="Speed"><button type="button" data-speed="0" aria-pressed="false">½×</button><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button><button type="button" data-speed="3" aria-pressed="false">4×</button></div>
               <button type="button" class="btn btn--round" id="comparePlay" aria-label="Pause"></button>
@@ -80,8 +82,8 @@
 
           <div class="row" data-row="0">
             <div class="row__head">
-              <h3>The arm is a little off</h3>
-              <p>The cabinet stands where it always does, but the hand comes in <b>2&nbsp;cm</b> off and opens the wrong drawer.</p>
+              <h3>The arm starts in a twisted pose</h3>
+              <p>The hand arrives <b>2&nbsp;cm</b> off target and opens the wrong drawer.</p>
               <p class="row__so row__so--gold">A small correction can be enough</p>
             </div>
             <div class="row__ways">
@@ -106,7 +108,7 @@
                 <figcaption>
                   <div class="strip"></div>
                   <p class="way__say"></p>
-                  <p class="rate rate--none">not measured on such failures</p>
+                  <p class="rate rate--none">not measured for such failures</p>
                 </figcaption>
               </figure>
             </div>
@@ -114,9 +116,9 @@
 
           <div class="row" data-row="1">
             <div class="row__head">
-              <h3>The cabinet has moved</h3>
-              <p>It has traded places with the wine rack. The hand still goes to the old place, <b>30&nbsp;cm</b> from the drawer.</p>
-              <p class="row__so row__so--blue">It takes an agent</p>
+              <h3>The cabinet has been moved</h3>
+              <p>It has swapped places with the wine rack. The hand still goes to the old place, <b>30&nbsp;cm</b> from the drawer.</p>
+              <p class="row__so row__so--blue">An agent is needed</p>
             </div>
             <div class="row__ways">
               <figure class="way way--policy" data-way="policy">
@@ -146,15 +148,15 @@
             </div>
           </div>
           <p class="fine">
-            Click a view to pause, drag it to turn them all, drag a bar to any moment. The episodes were chosen because they show the difference well; the counts below the pictures are over all
-            validation failures of π0.5 in that task. Over all tasks: 263 of 550 rescued by small corrections where the arm starts in a twisted pose, 40 of 60 by the agent where two things have traded places.
-            A rescue counts when the simulator first reports success; <a href="https://github.com/JerryPlain/RecoveryLadder#what-it-does-not-show">18 of the agent&rsquo;s 40 still hold after the hand lets go</a>.
+            Click on a view to pause, drag it to turn all views, and drag a bar to go to another step. All views of a row show the same episode up to the marked step. The episodes were chosen
+            because they show the difference well. The numbers below the views count all validation episodes of the task in which π0.5 alone fails. Over all tasks, small corrections rescue 263 of 550
+            failures with a twisted arm, and the agent rescues 40 of 60 failures with swapped objects. A rescue counts as soon as the simulator reports success, and <a href="https://github.com/JerryPlain/RecoveryLadder#limitations">18 of the 40 rescues by the agent still count after the hand has let go</a>.
           </p>
         </section>
 
         <section class="part" id="video">
-          <h2>The project, explained</h2>
-          <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
+          <h2>Video</h2>
+          <p class="part__line">The video explains the problem, the method and the results. It has a voice and captions.</p>
           <div class="told">
             <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=fc7e9272" src="assets/explained.mp4?v=fc7e9272"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
@@ -162,47 +164,48 @@
         </section>
 
         <section class="part" id="how">
-          <h2>How it works</h2>
-          <p class="part__line">Four parts take turns around π0.5, which is itself never trained again.</p>
+          <h2>Method</h2>
+          <p class="part__line">The method has four parts. The policy itself, π0.5, is not changed or trained again.</p>
           <div class="how">
             <article>
-              <img src="assets/how-notice.webp" width="900" height="640" loading="lazy" alt="The value during 300 episodes of π0.5. It ends near minus one where π0.5 succeeds, and near plus one where it fails. A dashed alarm line falls from one to zero. The value of the episode in the film, drawn thick, has just risen above it." />
+              <img src="assets/how-notice.webp" width="900" height="640" loading="lazy" alt="The value during 300 episodes of π0.5. It ends near minus one where π0.5 succeeds, and near plus one where it fails. A dashed alarm line falls from one to zero. The value of one episode, drawn as a thick white line, has just risen above it." />
               <div>
-                <h3>Watch: a value function</h3>
-                <p>The <b>value V</b> says how far the robot is from success: −1 is done, +1 is never. It does not read the pictures themselves, but 1,544 numbers: what a vision network, SigLIP&nbsp;2, makes of the two cameras, and the pose of the arm.</p>
-                <p>Five small networks have learned it for each task, from 200 episodes of π0.5 and nothing but whether each one succeeded. The picture shows 300 new episodes. In the white one, the average of the last three values has just crossed the <b style="--c: var(--gold)">alarm line</b>: help is called.</p>
-                <p>What V has to say when k more steps are needed (γ&nbsp;=&nbsp;0.993):</p>
+                <h3>Monitoring the policy with a value function</h3>
+                <p>The policy does not report when something goes wrong, so the robot needs a signal for it. This signal is the <b>value function V</b>. At every step it estimates how far the robot is from success, between −1 (the task is done) and +1 (it will never be done).</p>
+                <p>V is the average of five small networks. They were trained on 200 episodes of π0.5 for each task, with success or failure as the only label. Their input is 1,544 numbers that describe the pose of the arm and the two camera images, which are encoded by the network SigLIP&nbsp;2. The picture shows V in 300 new episodes. In the white one it has just risen above the <b style="--c: var(--gold)">alarm line</b>, so a correction starts.</p>
+                <p>If the task still takes k steps, V should have this value (γ&nbsp;=&nbsp;0.993):</p>
                 <img class="eq" src="assets/eq-value.svg" width="174" height="40" alt="V of s equals one minus two times gamma to the power of k." />
               </div>
             </article>
             <article>
-              <img src="assets/how-plan.webp" width="900" height="900" loading="lazy" alt="The hand of the robot in front of a bottle and, enlarged, where it could go next: many blue lines in all directions from the first round, light gold ones close together from the fifth, and the best one in gold. The way of π0.5, in red, leads to the other side. Below, the value after each imagined move: it stays near one on the way of π0.5, and falls to zero on the best one." />
+              <img src="assets/how-plan.webp" width="900" height="900" loading="lazy" alt="The hand of the robot in front of a bottle and, enlarged, where it could go next: many blue lines in all directions from the first round, light gold lines close together from the fifth, and the best one in gold. The path of π0.5, in red, leads to the other side. Below, the value after each predicted action. It stays near one on the path of π0.5 and falls to zero on the best one." />
               <div>
-                <h3>Correct: a world model and a search</h3>
-                <p>The <b>world model φ</b> has learned from the same episodes how these 1,544 numbers change with every move. It predicts no pictures, only the numbers that V reads.</p>
-                <p>So a planner can try 256 small changes <b style="--c: var(--gold)">δ</b> of the next ten moves <b style="--c: var(--other)">a</b> of π0.5 without touching the robot, and add up V over the ten imagined states. The 26 with the lowest sums show where to try next. This search is the <b>cross-entropy method</b>.</p>
-                <p>After five rounds, the arm makes the first five moves of the best one. They take the hand a few centimetres off the way of π0.5, which then goes on. All this follows <a href="https://arxiv.org/abs/2610.19579">Back on Track</a>.</p>
+                <h3>Correcting the actions with a world model</h3>
+                <p>The robot now needs a better movement than the one that π0.5 proposes. Trying several movements on the robot itself could do harm, so they are tried in a <b>world model φ</b>. This network was trained on the same episodes and predicts how the 1,544 numbers change with every action.</p>
+                <p>The search uses the <b>cross-entropy method</b>. It tries 256 small changes <b style="--c: var(--gold)">δ</b> of the next ten actions <b style="--c: var(--other)">a</b> of π0.5 and adds up V over the ten predicted states. The next 256 changes are drawn around the 26 with the lowest sums. After five rounds, the robot executes the first five actions of the best sequence, and then π0.5 goes on.</p>
+                <p>These corrections follow the paper <a href="https://arxiv.org/abs/2610.19579">Back on Track</a>. They move the hand by a few centimetres and raise the success rate from 54 to 62&nbsp;% when the arm starts in a twisted pose.</p>
                 <p class="eqs">
-                  <img class="eq" src="assets/eq-plan.svg" width="190" height="82" alt="Choose the change delta that makes the sum of V over the ten imagined states smallest." />
-                  <img class="eq" src="assets/eq-model.svg" width="329" height="38" alt="The next imagined state is phi of the last one and of the move a plus the change delta." />
+                  <img class="eq" src="assets/eq-plan.svg" width="190" height="82" alt="Choose the change delta that makes the sum of V over the ten predicted states smallest." />
+                  <img class="eq" src="assets/eq-model.svg" width="329" height="38" alt="The next predicted state is phi of the last one and of the action a plus the change delta." />
                 </p>
               </div>
             </article>
             <article>
-              <img src="assets/how-judge.webp" width="900" height="616" loading="lazy" alt="Three corrections as pairs of bars, the drop of V that was promised and the drop that was delivered. The first one delivers more than a quarter of its promise and is kept. The other two deliver less, and that is the end: two in a row, stop." />
+              <img src="assets/how-judge.webp" width="900" height="616" loading="lazy" alt="Three corrections as pairs of bars, with the predicted decrease of V (promised) and the measured decrease (delivered). The first correction reaches more than a quarter of the predicted decrease. The other two reach less, so the corrections are stopped." />
               <div>
-                <h3>Judge: a stop rule</h3>
-                <p>Imagination can be wrong. So every correction makes a promise: this far will V fall within its five moves. Then the robot compares. When two in a row deliver <b>less than a quarter</b> of their promise, it makes no more corrections.</p>
-                <p>This is the ratio test of trust-region methods in optimization: trust a model only as long as its predictions come true. It saves 81&nbsp;% of the corrections, and success rises from 62 to 66&nbsp;%.</p>
-                <img class="eq" src="assets/eq-judge.svg" width="386" height="73" alt="The real drop of V after five steps, divided by the imagined drop, is less than one quarter, twice in a row." />
+                <h3>Stopping the corrections</h3>
+                <p>The world model can be wrong, and some errors are too large for a small correction. The robot therefore compares the predicted decrease of V (&ldquo;promised&rdquo; in the picture) with the decrease that it measures five steps later (&ldquo;delivered&rdquo;). If the measured decrease is <b>less than a quarter</b> of the predicted one in two corrections in a row, the robot makes no more corrections.</p>
+                <p>The same ratio is used in <b>trust-region methods</b> in optimization, where it decides how large the next step may be. With this rule, the robot makes 81&nbsp;% fewer corrections, and the success rate rises from 62 to 66&nbsp;%.</p>
+                <img class="eq" src="assets/eq-judge.svg" width="386" height="73" alt="The measured decrease of V after five steps, divided by the predicted decrease, is less than one quarter, twice in a row." />
               </div>
             </article>
             <article>
-              <img src="assets/how-agent.webp" width="900" height="760" loading="lazy" alt="What the agent sees, writes and gets back: a picture from the room camera, one from the wrist camera with a grid, five lines of Python that move the hand to the bottle, close the gripper, lift it and look again, and the answer that the gripper holds something." />
+              <img src="assets/how-agent.webp" width="900" height="760" loading="lazy" alt="One round of the agent: an image from the room camera, one from the wrist camera with a grid, five lines of Python that move the hand to the bottle, close the gripper, lift it and take new images, and the result that the gripper holds something." />
               <div>
-                <h3>Hand over: an agent that writes code</h3>
-                <p><b style="--c: var(--ours)">Fast-RUA</b>, a language model with 27 billion weights, takes the arm exactly where the corrections stopped. It looks through the two cameras, writes a few lines of Python, runs them and reads what comes back, for up to 60 replies.</p>
-                <p>Its <b style="--c: var(--ours)">tools</b> look, find and measure objects, move the hand and work the gripper. The network SAM&nbsp;3 draws the outlines for them. The makers of Fast-RUA trained it, also on scenes like these. Here it is used unchanged.</p>
+                <h3>Handing over to an agent</h3>
+                <p>If objects have been moved, the robot has to look again and find out where they are. For this we use <b style="--c: var(--ours)">Fast-RUA</b>, a language model with 27 billion parameters that controls the robot by writing code. It takes over the arm at the step at which the corrections were stopped.</p>
+                <p>It works in up to 60 rounds. In each round it writes a few lines of Python and receives the results, for example new images of the two cameras. The code calls functions that find and measure objects with the segmentation network SAM&nbsp;3, move the hand, and open or close the gripper.</p>
+                <p>We use Fast-RUA as its authors trained it, and their training data also contains scenes like these. It rescues 40 of 60 failed episodes in which objects have swapped places.</p>
               </div>
             </article>
           </div>
@@ -210,39 +213,39 @@
         </section>
 
         <section class="part" id="turns-of-the-agent">
-          <h2>Inside a small correction, and inside the agent</h2>
-          <p class="part__line">π0.5 has the arm first. When it goes astray, small corrections try to help. When they stop helping, the agent takes over. Three rescues, step by step.</p>
-          <h3 class="gold">A small correction <span>changes π0.5&rsquo;s next move a little. It is calculated, after <a href="https://arxiv.org/abs/2610.19579">Back on Track</a></span></h3>
+          <h2>Three rescues step by step</h2>
+          <p class="part__line">In each of the three episodes below, π0.5 acts first, then small corrections are tried, and finally the agent takes over.</p>
+          <h3 class="gold">Small corrections <span>are computed by three parts, as in <a href="https://arxiv.org/abs/2610.19579">Back on Track</a></span></h3>
           <div class="parts">
-            <p class="parts__when"><b>Before</b> trained once for each task, on 200 episodes of π0.5</p>
+            <p class="parts__when"><b>Training</b> once for each task, on 200 episodes of π0.5</p>
             <table>
-              <tr><th></th><th>learns from</th><th>trained until</th><th>then: in → out</th></tr>
+              <tr><th></th><th>training data</th><th>training goal</th><th>input → output</th></tr>
               <tr>
-                <th scope="row">V<small>the value, five networks</small></th>
-                <td data-of="learns from">s<sub>t</sub>, s<sub>t+1</sub>, and whether the episode succeeded</td>
-                <td data-of="trained until">V(s<sub>t</sub>) = (1 − γ) + γ min{ℓ, V(s<sub>t+1</sub>)}</td>
-                <td data-of="in → out"><b>s → V(s) = 1 − 2γ<sup>k</sup></b></td>
+                <th scope="row">V<small>value function, five networks</small></th>
+                <td data-of="training data">s<sub>t</sub>, s<sub>t+1</sub>, and whether the episode succeeded</td>
+                <td data-of="training goal">V(s<sub>t</sub>) = (1 − γ) + γ min{ℓ, V(s<sub>t+1</sub>)}</td>
+                <td data-of="input → output"><b>s → V(s) = 1 − 2γ<sup>k</sup></b></td>
               </tr>
               <tr>
                 <th scope="row">World model<small>φ, one network</small></th>
-                <td data-of="learns from">s<sub>t</sub>, a<sub>t</sub>, s<sub>t+1</sub></td>
-                <td data-of="trained until">‖φ(s<sub>t</sub>, a<sub>t</sub>) − s<sub>t+1</sub>‖² is smallest</td>
-                <td data-of="in → out"><b>s<sub>t</sub>, a<sub>t</sub> → ŝ<sub>t+1</sub></b></td>
+                <td data-of="training data">s<sub>t</sub>, a<sub>t</sub>, s<sub>t+1</sub></td>
+                <td data-of="training goal">minimize ‖φ(s<sub>t</sub>, a<sub>t</sub>) − s<sub>t+1</sub>‖²</td>
+                <td data-of="input → output"><b>s<sub>t</sub>, a<sub>t</sub> → ŝ<sub>t+1</sub></b></td>
               </tr>
               <tr>
-                <th scope="row">Planner<small>CEM, a search</small></th>
-                <td colspan="2">not trained: for each correction it tries 1,280 versions with φ and V</td>
-                <td data-of="in → out"><b>s<sub>t</sub>, a<sub>π</sub> → a*</b></td>
+                <th scope="row">Planner<small>cross-entropy method</small></th>
+                <td colspan="2">not trained, tries 1,280 candidates with φ and V for each correction</td>
+                <td data-of="input → output"><b>s<sub>t</sub>, a<sub>π</sub> → a*</b></td>
               </tr>
             </table>
-            <p class="parts__letters"><b>s</b> two camera pictures and the arm&rsquo;s pose <b>a</b> one move of the hand, 7 numbers <b>k</b> steps left until success <b>γ</b> 0.993 <b>ℓ</b> −1 at success, else 1 <b>a<sub>π</sub></b> what π0.5 wants to do</p>
-            <p class="parts__when"><b>During</b> the alarm rings, and the three work together: the diagram beside the robot below</p>
+            <p class="parts__letters"><b>s</b>&nbsp;state (camera images and arm pose) <b>a</b>&nbsp;action (one movement of the hand, 7 numbers) <b>k</b>&nbsp;steps until success <b>γ</b>&nbsp;0.993 <b>ℓ</b>&nbsp;label (−1 at success, else 1) <b>a<sub>π</sub></b>&nbsp;actions of π0.5 <b>a*</b>&nbsp;corrected actions</p>
+            <p class="parts__when"><b>In an episode</b> the three parts work together as shown in the diagram of the player below</p>
           </div>
-          <h3 class="blue">The agent <span>reasons and uses tools, as in <a href="https://arxiv.org/abs/2210.03629">ReAct</a></span></h3>
+          <h3 class="blue">The agent <span>works in rounds of three steps, as in <a href="https://arxiv.org/abs/2210.03629">ReAct</a></span></h3>
           <ol class="loop">
-            <li><b>Observation</b>what the environment gives it: pictures from two cameras, and what its last action brought back</li>
-            <li><b>Reasoning</b>what it makes of that, and what it wants to try next</li>
-            <li><b>Action</b>it writes a piece of code, and the code uses the tools: to look, to measure, to move the arm. What they return is the next observation</li>
+            <li><b>Observation</b>images of the two cameras and the results of the last action</li>
+            <li><b>Reasoning</b>what these results mean and what to try next</li>
+            <li><b>Action</b>a short Python program that calls functions to look, to measure or to move the arm. Their results are part of the next observation</li>
           </ol>
         </section>
 
@@ -254,8 +257,8 @@
             <p id="task"></p>
           </div>
 
-          <div class="stage" id="stage" data-label="The robot at its table in 3-D; drag to turn">
-            <p class="stage__wait">Setting the table</p>
+          <div class="stage" id="stage" data-label="The robot at its table in 3-D, drag to turn the view">
+            <p class="stage__wait">Loading the scene</p>
             <p class="stage__name">The environment<small>a simulated robot and two cameras</small></p>
             <div class="tags" id="tags" aria-hidden="true"></div>
             <p class="end" id="end" aria-live="polite">Done</p>
@@ -264,7 +267,7 @@
               <dl></dl>
             </div>
             <span class="paused" id="paused" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg></span>
-            <p class="hint" id="hint">Click to pause, drag to look around</p>
+            <p class="hint" id="hint">Click to pause, drag to turn the view</p>
           </div>
 
           <div class="talk" id="talk">
@@ -292,51 +295,50 @@
           <div class="rail">
             <div class="rail__keys">
               <button type="button" class="btn btn--round" id="play" aria-label="Pause"></button>
-              <button type="button" class="btn btn--step" id="prev" aria-label="Back"><svg viewBox="0 0 16 16"><path d="M10.6 2.6 5.2 8l5.4 5.4" /></svg></button>
-              <button type="button" class="btn btn--step" id="next" aria-label="On"><svg viewBox="0 0 16 16"><path d="M5.4 2.6 10.8 8l-5.4 5.4" /></svg></button>
+              <button type="button" class="btn btn--step" id="prev" aria-label="Previous"><svg viewBox="0 0 16 16"><path d="M10.6 2.6 5.2 8l5.4 5.4" /></svg></button>
+              <button type="button" class="btn btn--step" id="next" aria-label="Next"><svg viewBox="0 0 16 16"><path d="M5.4 2.6 10.8 8l-5.4 5.4" /></svg></button>
               <div class="speeds" id="speeds" role="group" aria-label="Speed"><button type="button" data-speed="0" aria-pressed="false">½×</button><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button><button type="button" data-speed="3" aria-pressed="false">4×</button></div>
             </div>
             <div class="rail__turns" id="turns"></div>
           </div>
         </div>
         <p class="fine">
-          Three recorded episodes in simulation, chosen among the agent&rsquo;s rescues. Every pose, picture, number and line of code is as it was in the run. Only the gold hand is worked out again,
-          with the same network, start and moves, to within about half a centimetre: the run had kept its V, but not its place. The agent
-          runs as its authors evaluate it, with its written thinking switched off: the sentence under Reasoning is ours, read off its code. Its thinking time is cut short. Places are in metres from the arm&rsquo;s foot: forward, left, up.
-          π0.5 is shown mirrored pictures, the way it was trained. V and the world model are learned for each task from 200 of π0.5&rsquo;s own episodes; −1 is success for V, and 1 is never.
-          The world model predicts the hand&rsquo;s place, and of the pictures only a summary in numbers, so the hand is all that can be drawn.
+          The three episodes were recorded in simulation and chosen among the rescues by the agent. All poses, images, numbers and lines of code are those of the run, except for the gold hand, which shows
+          the prediction of the world model. Its position had not been stored, so it was computed again with the same network, start and actions, to within about half a centimetre. Only the hand can be drawn,
+          because the world model predicts the images only as a summary in numbers. The agent runs without written reasoning, as in the evaluation by its authors, so the sentences under Reasoning are ours and were
+          written from its code. Its thinking time is shortened. Positions are in metres from the base of the arm (forward, left, up). π0.5 receives mirrored images, as in its training.
         </p>
         <dialog class="big" id="big"><img alt="" /><pre hidden></pre><p></p></dialog>
 
         <section class="part">
-          <h2>What each rung is worth</h2>
+          <h2>Results</h2>
+          <p class="part__line">In the first two comparisons the arm starts in a twisted pose, and in the third one objects have swapped places.</p>
           <div class="duels">
             <div class="duel">
-              <h3>Success, arm starts twisted <span>(higher is better)</span></h3>
-              <p class="ours"><b>66.3<small>%</small></b><em>correct, then stop</em><i style="--v: 66.3"></i></p>
+              <h3>Success rate <span>(higher is better)</span></h3>
+              <p class="ours"><b>66.3<small>%</small></b><em>corrections with the stop rule</em><i style="--v: 66.3"></i></p>
               <p class="other"><b>54.2<small>%</small></b><em>policy alone</em><i style="--v: 54.2"></i></p>
             </div>
             <div class="duel">
               <h3>Corrections made <span>(lower is better)</span></h3>
               <p class="ours"><b>4,074</b><em>with the stop rule</em><i style="--v: 19"></i></p>
-              <p class="other"><b>21,432</b><em>without it</em><i style="--v: 100"></i></p>
+              <p class="other"><b>21,432</b><em>without the stop rule</em><i style="--v: 100"></i></p>
             </div>
             <div class="duel">
-              <h3>Rescued after the stop <span>(higher is better)</span></h3>
+              <h3>Rescued episodes <span>(higher is better)</span></h3>
               <p class="ours"><b>40<small>of 60</small></b><em>agent</em><i style="--v: 66.7"></i></p>
-              <p class="other"><b>0<small>of 60</small></b><em>restart, or no help</em><i style="--v: 0"></i></p>
+              <p class="other"><b>0<small>of 60</small></b><em>restarted policy or no help</em><i style="--v: 0"></i></p>
             </div>
           </div>
           <p class="fine">
-            Validation episodes: 1,200 over four tasks for the first two; for the third, 60 over three tasks in which two things have traded places. A rescue counts when the simulator
-            first reports success; <a href="https://github.com/JerryPlain/RecoveryLadder#what-it-does-not-show">18 of the 40 still hold after the hand lets go</a>.
+            The first two comparisons use 1,200 validation episodes of four tasks, and the third one 60 episodes of three tasks. An episode counts as rescued as soon as the simulator reports success, and <a href="https://github.com/JerryPlain/RecoveryLadder#limitations">18 of the 40 rescues still count after the hand has let go</a>.
           </p>
         </section>
 
         <section class="part blog" id="blog">
           <div>
-            <h2>Behind the project</h2>
-            <p class="part__line">Curious about the implementation details, the dead ends, and my thoughts on where this goes next? I am writing them up on my blog.</p>
+            <h2>Blog post</h2>
+            <p class="part__line">I am writing a blog post about the implementation, the attempts that did not work, and possible next steps.</p>
           </div>
           <a class="blog__go" href="https://jerryplain.github.io/blog/">
             <span>Visit my blog<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" /></svg></span>
@@ -371,8 +373,8 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/compare.js?v=2"></script>
-    <script type="module" src="demo/app.js?v=8"></script>
+    <script type="module" src="demo/compare.js?v=3"></script>
+    <script type="module" src="demo/app.js?v=9"></script>
     <script type="module" src="demo/told.js?v=1"></script>
   </body>
 </html>

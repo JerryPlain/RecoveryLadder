@@ -9,7 +9,7 @@ repository-code: "https://github.com/JerryPlain/RecoveryLadder"
 license: MIT
 version: 0.1.0
 date-released: 2026-12-26
-abstract: "RecoveryLadder asks for the least help that rescues a frozen robot policy about to fail, and whether the robot can tell by itself when one kind of help has stopped working. Around pi0.5 on LIBERO-Goal it climbs from small corrections planned in a learned world model, over a rule that ends them once two in a row deliver less than a quarter of what they promised, to a helper that takes over from that very step: the policy from a fresh start, or a robot-use agent that writes code."
+abstract: "RecoveryLadder helps a frozen robot policy, the vision-language-action model pi0.5, that is about to fail. Small corrections come first. They are planned with a learned value function and a world model, and a rule stops them when their effect stays far below the predicted one. A robot-use agent, a language model that writes code to move the robot, then takes over from exactly this step. In simulation on LIBERO-Goal, corrections with this rule raise the success rate from 54.2 to 66.3 % when the arm starts in a twisted pose. When objects have swapped places, corrections rescue none of 60 failed episodes, and the agent rescues 40 of them."
 keywords:
   - "robotics"
   - "robot manipulation"

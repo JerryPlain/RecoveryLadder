@@ -17,5 +17,6 @@ One row per episode, and everything the README reports is computed from these fi
 hand for 15 steps, raises it for 25, waits for 20, and asks the rule again. The bottle (t9) falls if it was still being held. The drawer (t0) counts as
 open from 14 cm; raising the hand pulls it back a little, so that only 5 of 17 still count although all 17 stay open by 9 to 16 cm.
 
-**Four recorded episodes, not four typical ones.** The three swapped ones were chosen among the agent's rescues that hold, at seeds outside its training data.
-`t9_val260` was chosen among the 22 failures of its task that a single correction turns into a success, because the difference is easy to see.
+**The seven recorded episodes are not typical ones.** The three swapped ones (`t0_s17`, `t5_s18`, `t9_s18`) were chosen among the agent's rescues that still
+count after the hand has let go, at seeds outside its training data. The four askew ones (`t0_val241`, `t3_val181`, `t5_val058`, `t9_val260`) were chosen
+among the failures of their tasks that a single correction turns into a success, because the difference is easy to see there.

@@ -208,7 +208,7 @@ async function start() {
 
   function tell(k, way, clock) {
     const step = Math.min(clock, way.end);
-    const lines = way.n ? now.rows[k].story.say[way.name] : [[0, "Nothing is left to rescue."]];
+    const lines = way.n ? now.rows[k].story.say[way.name] : [[0, "The correction was enough, so no agent is called."]];
     const line = lines.findLast(([from]) => step >= from)[1];
     const made = way.fixes.filter((s) => step >= s).length;
     const text = typeof line === "string" ? line : line(made);

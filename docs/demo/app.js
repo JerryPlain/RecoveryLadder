@@ -167,7 +167,7 @@ async function start() {
       ahead: segments(trail(t.imagined.hand, 0, AHEAD), INK.imagined),
       path: segments(trail(hand, t.from, t.to), INK.path),
       gap: segments([there, here], INK.gap),
-      tags: [tag(there, "predicted<small>where five steps should lead</small>", "seen"), tag(there.clone().lerp(here, 0.5), `${apart(t)} apart<small>predicted and real</small>`, "gap")],
+      tags: [tag(there, "predicted<small>hand after five steps</small>", "seen"), tag(there.clone().lerp(here, 0.5), `${apart(t)} apart<small>predicted and measured</small>`, "gap")],
     };
     marks.add(mark.ahead, mark.path, mark.gap);
     return mark;
@@ -272,7 +272,7 @@ async function start() {
     `<button type="button" class="pic" data-picture="${n}" data-about="${escape(about)}"><img src="${DATA}${E.episode}/${n}.webp" alt="${escape(about)}" />${name && `<span>${name}</span>`}</button>`;
   const views = (row) => {
     const at = `background-image:url(${DATA}${E.episode}_policy.webp);background-size:200% ${E.rows * 100}%;background-position-y:${E.rows > 1 ? (100 * row) / (E.rows - 1) : 0}%`;
-    return `<div class="pics"><i class="view" role="img" aria-label="The camera across the table" style="${at};background-position-x:0"><span>across the table</span></i><i class="view" role="img" aria-label="The camera on the wrist" style="${at};background-position-x:100%"><span>on the wrist</span></i></div>`;
+    return `<div class="pics"><i class="view" role="img" aria-label="Image of the room camera" style="${at};background-position-x:0"><span>room camera</span></i><i class="view" role="img" aria-label="Image of the wrist camera" style="${at};background-position-x:100%"><span>wrist camera</span></i></div>`;
   };
   /** A move in words, from how far it goes forward, left and up: the directions that matter, the main one first. */
   function towards(by) {
@@ -299,7 +299,7 @@ async function start() {
     const by = [mean(0), mean(1), mean(2)];
     const shut = Array.from({ length: steps }, (_, k) => actions[k * 7 + 6] > 0);
     const hand = shut.every((x) => x === shut[0]) ? (shut[0] ? "closed" : "open") : shut.at(-1) ? "closing" : "opening";
-    return { by, words: `${Math.max(...by.map(Math.abs)) < 0.08 ? "almost still" : towards(by)}, hand ${hand}` };
+    return { by, words: `${Math.max(...by.map(Math.abs)) < 0.08 ? "almost none" : towards(by)}, gripper ${hand}` };
   }
   /** One line in words for each move, and below them how far each goes in every direction. */
   function moves(list) {
@@ -319,25 +319,25 @@ async function start() {
   const two = (x) => minus(x.toFixed(2));
   /** What every correction promised of the value, and what came of it. */
   const promises = () =>
-    `<table class="fixes"><tr><th></th><th>V before</th><th>predicted</th><th>real</th><th>came true</th></tr>${E.fixes
-      .map((c) => `<tr><td>step ${c.from}</td>${c.v.map((x) => `<td>${two(x)}</td>`).join("")}<td class="${c.kept ? "good" : "bad"}">${c.share < 0 ? "got worse" : c.share > 1 ? "all of it" : `${Math.round(100 * c.share)} %`}</td></tr>`)
+    `<table class="fixes"><tr><th></th><th>V before</th><th>predicted</th><th>measured</th><th>reached</th></tr>${E.fixes
+      .map((c) => `<tr><td>step ${c.from}</td>${c.v.map((x) => `<td>${two(x)}</td>`).join("")}<td class="${c.kept ? "good" : "bad"}">${c.share < 0 ? "V rose" : c.share > 1 ? "over 100 %" : `${Math.round(100 * c.share)} %`}</td></tr>`)
       .join("")}</table>`;
   /** What a correction delivered, as a calculation, and what follows from it. */
   function verdict(t) {
     const [before, expected, real] = t.v.map((x) => minus(x.toFixed(3)));
     const below = expected.startsWith("−") ? `(${expected})` : expected;
-    const share = t.share > 1 ? "more than 100 %" : `${minus(Math.round(100 * t.share))}\u00a0%`;
+    const share = t.share > 1 ? "more than 100\u00a0%" : `${minus(Math.round(100 * t.share))}\u00a0%`;
     const next = E.turns[E.turns.indexOf(t) + 1].who;
     const mark = `<b class="${t.kept ? "good" : "bad"}">`;
     return [
-      ["came true", `<span class="fraction"><span>${before} − ${real}</span><span>${before} − ${below}</span></span> = ${mark}${share}</b>`, "real drop of V over predicted"],
-      ["so", t.kept ? `${mark}≥ 25 %</b> → it helped` : `${mark}&lt; 25 %</b> → it failed`, t.kept ? (next === "policy" ? "π0.5 goes on" : "V still above the limit: next one") : next === "stop" ? "twice in a row: stop" : "once more in a row, and it stops"],
+      ["ratio", `<span class="fraction"><span>${before} − ${real}</span><span>${before} − ${below}</span></span> = ${mark}${share}</b>`, "of the predicted decrease"],
+      ["result", t.kept ? `${mark}≥ 25 %</b> → it helped` : `${mark}&lt; 25 %</b> → it failed`, t.kept ? (next === "policy" ? "π0.5 goes on" : "V is above the threshold, so another one follows") : next === "stop" ? "second failure in a row, so no more corrections" : "another failure in a row ends the corrections"],
     ];
   }
   /** Lines of (what it is, the formula, what its letters mean). */
   const formulas = (rows, kind = "") => `<dl class="formulas ${kind}">${rows.map(([name, formula, note]) => `<div><dt>${name}</dt><dd>${formula}</dd><dd>${note}</dd></div>`).join("")}</dl>`;
-  const CAMERA = { agentview: "camera across the table", wrist: "wrist camera", "both cameras": "both cameras" };
-  const VIEW = { agentview: "across the table", wrist: "on the wrist", "both cameras": "across the table, on the wrist" };
+  const CAMERA = { agentview: "the room camera", wrist: "the wrist camera", "both cameras": "both cameras" };
+  const VIEW = { agentview: "room camera", wrist: "wrist camera", "both cameras": "room camera and wrist camera" };
   const curve = '<canvas class="curve" aria-label="The value over the steps, and the alarm\'s threshold"></canvas>';
 
   const PANEL = {
@@ -345,10 +345,10 @@ async function start() {
       const asked = E.turns.filter((x) => x.who === "policy");
       $("who").textContent = "π0.5, the policy";
       $("count").textContent = `${asked.indexOf(t) + 1} of ${asked.length}`;
-      $("line").textContent = "A vision-language-action model (VLA). It is never changed.";
-      set("see", "Observation", "two pictures, the arm’s pose, the task", views(t.row));
-      set("think", "Network", "no reasoning: from pictures straight to moves", '<p class="say">It answers with the next ten moves. Five are executed, then it is asked again.</p>');
-      set("act", "Action", many(t.to - t.from, "step"), `${moves([["policy", "It goes", actionsOf(t)]])}${curve}<p class="small"><b>V</b> watches every step: the lower, the closer to success. Above the dotted line, a correction starts.</p>`);
+      $("line").textContent = "A published vision-language-action model (VLA), used unchanged.";
+      set("see", "Observation", "two images, the pose of the arm and the task", views(t.row));
+      set("think", "Network", "one network, without written reasoning", '<p class="say">It returns the next ten actions. Five of them are executed, and then it is asked again.</p>');
+      set("act", "Action", many(t.to - t.from, "step"), `${moves([["policy", "Movement:", actionsOf(t)]])}${curve}<p class="small">The blue curve is the value <b>V</b>. The lower it is, the closer the robot is to success. A correction starts when it rises above the dotted threshold.</p>`);
     },
     correction(t) {
       const [is, allowed] = [E.value[t.from], E.threshold[t.from]];
@@ -357,38 +357,38 @@ async function start() {
       const [before, expected, real] = t.v.map(two);
       const [ahead, after] = [leads(t.imagined.hand, 0, AHEAD), leads(E.parts.first.hand, t.from, t.to)];
       const next = (i) => `ŝ${sub(`t+${i}`)}`;
-      $("who").textContent = "A small correction";
+      $("who").textContent = "Small correction";
       $("count").textContent = `${E.fixes.indexOf(t) + 1} of ${E.fixes.length}`;
-      $("line").textContent = "Two trained networks, V and the world model, and a search.";
+      $("line").textContent = "Two trained networks and a search compute the correction.";
       const { clientWidth } = $("wiring").parentElement;
       $("wiring").innerHTML = wiring(clientWidth, { picture: `${DATA}${E.episode}_policy.webp`, row: t.row, rows: E.rows, at, limit, real, expected, share: t.share, kept: t.kept });
-      set("see", "V", "s → one number", formulas([
-        ["output", `V(s) = 1 − 2 · 0.993${sup("k")}`, "k steps left until success"],
-        ["reads", "−1 success · 0 about 100 steps · 1 never", ""],
-        ["alarm", `<b>${at}</b> &gt; <b>${limit}</b> = 1 / (1 + e${sup(`(${t.from} − 60) / 10`)})`, `V, mean of 3 steps &gt; limit at t = ${t.from}`],
+      set("see", "Value function V", "state s → one number", formulas([
+        ["output", `V(s) = 1 − 2 · 0.993${sup("k")}`, "k: steps until success"],
+        ["meaning", "−1: success · 0: about 100 steps left · 1: never", ""],
+        ["alarm", `<b>${at}</b> &gt; <b>${limit}</b> = 1 / (1 + e${sup(`(${t.from} − 60) / 10`)})`, `mean V &gt; threshold at t = ${t.from}`],
       ]) + curve);
-      set("think", "Planner", "CEM, the cross-entropy method: a search, nothing to train", formulas([
-        ["sample", `a = a${sub("π")} + D c, &ensp;c ~ N(μ, σ²)`, "256 versions, D: 13 directions"],
-        ["score", `J(a) = V(${next(1)}) + … + V(${next(10)})`, "from 3, the world model"],
-        ["refit", "μ, σ ← the 26 lowest J", "back to sample, 5 rounds"],
-        ["output", "a* = the lowest J of all 1,280", "only 5 of its 10 moves are made"],
-      ]) + moves([["policy", `in: a${sub("π")} goes`, t.proposed], ["correction", "out: a* goes", actionsOf(t)]]));
-      set("try", "World model", "s and a move → the next s", formulas([
-        ["one step", `${next(1)} = φ(s${sub("t")}, a${sub("t")})`, "s: pictures and arm, as 1,544 numbers"],
-        ["again", `${next(2)} = φ(${next(1)}, a${sub("t+1")}) → … → ${next(10)}`, "its output is its next input"],
+      set("think", "Planner", "a search with the cross-entropy method (CEM)", formulas([
+        ["sample", `a = a${sub("π")} + D c, &ensp;c ~ N(μ, σ²)`, "256 candidates, D: 13 directions"],
+        ["score", `J(a) = V(${next(1)}) + … + V(${next(10)})`, "with the states from part 3"],
+        ["refit", "μ, σ ← the 26 lowest J", "then sample again, 5 rounds"],
+        ["output", "a* = the lowest J of all 1,280", "5 of its 10 actions are executed"],
+      ]) + moves([["policy", `input a${sub("π")}:`, t.proposed], ["correction", "output a*:", actionsOf(t)]]));
+      set("try", "World model", "state s and action a → next state", formulas([
+        ["one step", `${next(1)} = φ(s${sub("t")}, a${sub("t")})`, "s: 1,544 numbers (images, arm pose)"],
+        ["ten steps", `${next(2)} = φ(${next(1)}, a${sub("t+1")}) → … → ${next(10)}`, "the output is the next input"],
         ["for a*", `the hand: <b class="gold">${ahead}</b>`, "after 5 steps, gold in the scene"],
-        ["", `V(${next(5)}) = <b class="gold">${expected}</b>`, `now V = ${before}`],
+        ["", `V(${next(5)}) = <b class="gold">${expected}</b>`, `V is now ${before}`],
       ]));
-      set("act", "Action", "predicted → real", `<table class="versus"><tr><th></th><th class="is-ahead">predicted</th><th class="is-real">real</th></tr>
-        <tr><td>the hand, 5 steps</td><td>${ahead}</td><td class="then">${after}</td></tr>
-        <tr><td>V, now ${before}</td><td>${expected}</td><td class="then">${real}</td></tr></table>${formulas(verdict(t), "then")}`);
+      set("act", "Action", "predicted and measured result", `<table class="versus"><tr><th></th><th class="is-ahead">predicted</th><th class="is-real">measured</th></tr>
+        <tr><td>hand, 5 steps</td><td>${ahead}</td><td class="then">${after}</td></tr>
+        <tr><td>V (before: ${before})</td><td>${expected}</td><td class="then">${real}</td></tr></table>${formulas(verdict(t), "then")}`);
     },
     stop(t) {
       $("who").textContent = "Stop";
       $("count").textContent = `step ${E.stop}`;
-      $("line").textContent = "Two corrections in a row have failed, so a small change is not enough here. The agent gets the arm exactly as it stands.";
-      set("think", "What the corrections promised", "and what came true", promises());
-      set("act", "The rule", "", formulas([["failed", "came true &lt; 25 %", "of the predicted drop of V"], ["stop", "failed twice in a row", "the agent takes over"]]));
+      $("line").textContent = "Two corrections in a row reached less than a quarter of their predicted effect, so no more corrections are made. The agent takes over the arm in exactly this state.";
+      set("think", "Effect of the corrections", "value V, predicted and measured", promises());
+      set("act", "Stop rule", "", formulas([["failed", "reached &lt; 25 %", "of the predicted decrease of V"], ["stop", "two failed corrections in a row", "the agent takes over"]]));
     },
     agent(t) {
       const k = E.agent.indexOf(t);
@@ -398,13 +398,13 @@ async function start() {
       $("line").textContent = "";
       const pictures = t.read.pictures.map((n, i) => {
         const [camera, how] = before ? before.calls.find((c) => c.picture === n).asked : [["agentview", "wrist"][i], "at the stop"];
-        return picture(n, `What it sees: ${CAMERA[camera]}${how && `, ${how}`}`, VIEW[camera]);
+        return picture(n, `Image of ${CAMERA[camera]}${how && `, ${how}`}`, VIEW[camera]);
       });
       const told = (before ? found(before.calls) : card(t.read.text)).map(([what, back, more, good]) => `<li>${what} <b class="${good ?? ""}">${minus(back)}</b>${more ? ` ${minus(more)}` : ""}</li>`);
-      set("see", "Observation", before ? `what round ${k} brought back` : "the task, and two pictures", `<div class="seen">${pictures.length ? `<div class="pics">${pictures.join("")}</div>` : ""}<ul>${told.join("")}<li><button type="button" class="raw">the exact text</button></li></ul></div>`);
-      set("think", "Reasoning", "in our words: its written thinking is switched off", `<p class="thought">${t.reasoning}</p>`);
+      set("see", "Observation", before ? `results of round ${k}` : "the task and two images", `<div class="seen">${pictures.length ? `<div class="pics">${pictures.join("")}</div>` : ""}<ul>${told.join("")}<li><button type="button" class="raw">the exact text</button></li></ul></div>`);
+      set("think", "Reasoning", "in our words, because the agent does not write it down", `<p class="thought">${t.reasoning}</p>`);
       const moved = t.to - t.from;
-      set("act", "Action", moved ? `it writes code, the code uses the tools; ${many(moved, "step")}` : "it writes code, the code uses the tools", `<pre class="code" tabindex="0">${paint(t.code).split("\n").map((line) => `<span>${line || " "}</span>`).join("")}</pre><table class="calls"><tr><th>tool</th><th>what it does</th><th>next observation</th><th>steps</th></tr>${t.calls.map(row).join("")}</table>`);
+      set("act", "Action", moved ? `a Python program, ${many(moved, "step")}` : "a Python program", `<pre class="code" tabindex="0">${paint(t.code).split("\n").map((line) => `<span>${line || " "}</span>`).join("")}</pre><table class="calls"><tr><th>function</th><th>what it does</th><th>result</th><th>steps</th></tr>${t.calls.map(row).join("")}</table>`);
     },
   };
 
@@ -423,37 +423,37 @@ async function start() {
   /** What a call does, and the detail below it. */
   const DOES = {
     task: () => ["reads the task", ""],
-    state: () => ["reads the arm’s state", ""],
-    look: (c) => ["takes a picture", [c.asked[0] === "both cameras" ? "both cameras" : VIEW[c.asked[0]], c.asked[1]].filter(Boolean).join(", ")],
-    find: (c) => (c.asked[0].startsWith("pixel") ? ["outlines what is there", `${c.asked[0]}, ${VIEW[c.asked[1]]}`] : [`looks for “${c.asked[0]}”`, `in the picture ${VIEW[c.asked[1]]}`]),
+    state: () => ["reads the state of the arm", ""],
+    look: (c) => ["takes an image", [c.asked[0] === "both cameras" ? "both cameras" : VIEW[c.asked[0]], c.asked[1]].filter(Boolean).join(", ")],
+    find: (c) => (c.asked[0].startsWith("pixel") ? ["outlines the object there", `${c.asked[0]}, ${VIEW[c.asked[1]]}`] : [`searches for “${c.asked[0]}”`, `in the image of ${CAMERA[c.asked[1]]}`]),
     measure: (c) => [`measures ${thing(c)}`, c.asked[1]],
-    to_world: (c) => [c.times ? `turns ${c.times} pixels into places` : "turns a pixel into a place", `in the picture ${VIEW[c.asked[1]]}`],
-    goto: (c) => (dry(c) ? [`checks ${c.times ? `${c.times} poses` : "a pose"}, nothing moves`, c.times ? "" : pose(c.asked)] : [`moves the ${c.asked[1].includes("hand open") ? "open " : ""}hand`, pose(c.asked)]),
-    gripper: (c) => [`${c.asked[0]}s the hand`, ""],
-    home: () => ["moves back to the start", ""],
+    to_world: (c) => [c.times ? `converts ${c.times} pixels to positions` : "converts a pixel to a position", `in the image of ${CAMERA[c.asked[1]]}`],
+    goto: (c) => (dry(c) ? [`checks ${c.times ? `${c.times} poses` : "a pose"} without moving`, c.times ? "" : pose(c.asked)] : [`moves the ${c.asked[1].includes("hand open") ? "open " : ""}hand`, pose(c.asked)]),
+    gripper: (c) => [`${c.asked[0]}s the gripper`, ""],
+    home: () => ["returns to the home pose", ""],
   };
   /** What comes back from a call, and the detail below it. */
   function back(c) {
-    if (unprinted(c)) return ["kept for the next line", ""];
+    if (unprinted(c)) return ["used by the next lines", ""];
     const [answer, detail] = c.answer;
     if (c.name === "find") return [answer, ""];
-    if (c.times) return [dry(c) ? "can all be reached" : `${c.times} places`, ""];
+    if (c.times) return [dry(c) ? "can all be reached" : `${c.times} positions`, ""];
     return [answer, dry(c) ? "" : detail];
   }
   function row(c) {
     const [does, how] = DOES[c.name](c);
-    const [answer, detail] = c.picture ? [picture(c.picture, `What it sees: ${DOES.look(c)[1]}`), ""] : back(c).map(minus);
+    const [answer, detail] = c.picture ? [picture(c.picture, `Image: ${DOES.look(c)[1]}`), ""] : back(c).map(minus);
     const below = (text) => (text ? `<small>${text}</small>` : "");
     return `<tr><td><code>${c.name}</code></td><td>${does}${below(minus(how))}</td><td class="back ${mood(c)}">${answer}${below(detail)}</td><td>${c.steps || ""}</td></tr>`;
   }
   /** The results of a round as the next one finds them: [about what, what came back, the detail, good or bad]. */
   function found(calls) {
-    const about = { task: "the task", state: "now", goto: "the move", gripper: "the hand", home: "the arm" };
+    const about = { task: "the task", state: "now", goto: "the hand", gripper: "the gripper", home: "the arm" };
     const lines = calls
       .filter((c) => !c.picture && !unprinted(c))
       .map((c) => {
         const [answer, detail] = c.name === "to_world" && c.times ? [many(c.times, "pixel"), ""] : back(c);
-        const what = c.name === "goto" && dry(c) ? "the poses" : c.name === "to_world" ? (c.times ? "the places of" : c.asked[0]) : (about[c.name] ?? (c.name === "find" && !c.asked[0].startsWith("pixel") ? `“${c.asked[0]}”` : thing(c)));
+        const what = c.name === "goto" && dry(c) ? "the poses" : c.name === "to_world" ? (c.times ? "the positions of" : c.asked[0]) : (about[c.name] ?? (c.name === "find" && !c.asked[0].startsWith("pixel") ? `“${c.asked[0]}”` : thing(c)));
         return [what, answer, c.name === "state" ? "" : detail, mood(c)];
       });
     return lines.filter((line, i) => !i || line.join() !== lines[i - 1].join());
@@ -463,7 +463,7 @@ async function start() {
     const [, task] = text.match(/Instruction[^']*'([^']+)'/);
     const [, steps] = text.match(/Step budget: (\d+)/);
     const [, hand] = text.match(/grasp point \(([^)]+)\)/);
-    return [["the task", `“${task}”`], ["the budget", `${steps} steps`], ["the hand", `at ${hand}`]];
+    return [["the task", `“${task}”`], ["the step budget", `${steps} steps`], ["the hand", `at ${hand}`]];
   }
 
   // the seven numbers that reach the arm, whoever sent them
@@ -480,7 +480,7 @@ async function start() {
       bar.style.setProperty("--v", v.toFixed(3));
     });
     $("sent").classList.toggle("is-live", live);
-    $("sentTo").textContent = live && c ? `${c.name} moves the arm` : live ? { policy: "π0.5 moves the arm", correction: "The corrected move" }[t.who] : "The arm stands still";
+    $("sentTo").textContent = live && c ? `${c.name} moves the arm` : live ? { policy: "π0.5 moves the arm", correction: "The correction moves the arm" }[t.who] : "The arm does not move";
     $("sentStep").textContent = `step ${Math.floor(n.step) + (t.who === "agent" ? E.stop : 0)}`;
   }
 
@@ -568,7 +568,7 @@ async function start() {
     ctx.fillRect(0, Y(0), w, 1);
     ctx.fillStyle = "rgba(255,255,255,0.5)";
     ctx.fillText("0: about 100 steps from success", 2, Y(0) + 14);
-    ctx.fillText("limit", 2, Y(E.threshold[0]) - 4);
+    ctx.fillText("threshold", 2, Y(E.threshold[0]) - 4);
     ctx.fillStyle = "rgba(236,186,85,0.22)";
     for (const c of E.fixes) if (step >= c.from) ctx.fillRect(X(c.from), 0, X(Math.min(c.to, step)) - X(c.from) + 1, h);
     path(E.threshold, E.stop, "#fff", 1.3, 0.4, [2, 5]);
@@ -595,7 +595,7 @@ async function start() {
       '<i class="playhead" id="playhead" aria-hidden="true"></i>' +
       group("before", 0, cut, `π0.5 moves the arm <span class="gold">${many(E.fixes.length, "small correction")}</span>`) +
       group("stop", cut, cut + 1, "Stop") +
-      group("agent", cut + 1, E.turns.length, `The agent takes over <span>${many(E.agent.length, "round")} of observation, reasoning, action</span>`);
+      group("agent", cut + 1, E.turns.length, `The agent takes over <span>${many(E.agent.length, "round")} of observation, reasoning and action</span>`);
   }
   // it can be dragged like a film: the turn below the pointer, and how far into it
   let drag = null;
@@ -656,7 +656,7 @@ async function start() {
     index = time = 0;
     built = null;
     document.querySelectorAll("[data-episode]").forEach((x) => x.classList.toggle("is-on", +x.dataset.episode === k));
-    $("task").innerHTML = `“${E.task[0].toUpperCase()}${E.task.slice(1)}.” <span>Two things have traded places.</span>`;
+    $("task").innerHTML = `“${E.task[0].toUpperCase()}${E.task.slice(1)}.” <span>Some objects have swapped places.</span>`;
     room.still(E.still);
     rail();
     for (const t of E.agent) for (const n of t.read.pictures) new Image().src = `${DATA}${E.episode}/${n}.webp`;
@@ -685,7 +685,7 @@ async function start() {
     big.querySelector("pre").hidden = !!pic;
     if (pic) big.querySelector("img").src = pic.querySelector("img").src;
     else big.querySelector("pre").textContent = T().read.text;
-    big.querySelector("p").textContent = pic ? pic.dataset.about : "What the agent is told, word for word";
+    big.querySelector("p").textContent = pic ? pic.dataset.about : "The exact text that the agent receives";
     toggle(false);
     big.showModal();
   });
