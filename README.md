@@ -95,8 +95,8 @@ When the arm starts in a twisted pose, these corrections raise the success rate 
 ### c. Stopping the corrections
 
 The world model can be wrong, and a movement that looks good in the prediction may change nothing or even do harm. Our rule therefore compares each
-prediction with the outcome. Before a correction, the world model predicts the value after five steps, $V(\hat{s}_{t+5})$. Five steps later, the
-actual value $V(s_{t+5})$ is known, and the ratio
+prediction with the outcome. Before a correction, the world model predicts the value after five steps, $`V(\hat{s}_{t+5})`$. Five steps later, the
+actual value $`V(s_{t+5})`$ is known, and the ratio
 
 $$\rho = \frac{V(s_t) - V(s_{t+5})}{V(s_t) - V(\hat{s}_{t+5})}$$
 
