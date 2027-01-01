@@ -3,14 +3,15 @@
 How the ladder is built, with every setting, and which choices are ours because the paper it follows is silent.
 The code is short; each part names its file.
 
-<p align="center"><img src="assets/pipeline.png" width="100%" alt="The pipeline in four parts. Watch: the policy acts, and the value V reads how far the state is from success. Correct: the world model imagines 256 changed action sequences, V scores them, the best one is executed. Judge: the drop of V that was promised against the drop that came. Hand over: to an agent; for comparison, the policy goes on or starts afresh."/></p>
+<p align="center"><img src="assets/pipeline.png" width="100%" alt="The pipeline in five parts: the value watches the policy, small corrections are searched in a world model, the rule stops them, somebody takes over at the stop, and the agent writes code that calls the robot's functions."/></p>
 
 | In the figure | Code |
 |---|---|
 | **a** Watch: the state, the value, the alarm | `correct/features.py`, `correct/value.py`, `correct/alarm.py` |
 | **b** Correct: the search, the world model | `correct/planner.py`, `correct/world_model.py` |
 | **c** Judge: the rule | `stop.py` |
-| **d** Hand over | `handover/takeover.py`, `handover/agent.py` |
+| **d** Hand over | `handover/takeover.py`, `scripts/hand_over.py` |
+| **e** The agent | `handover/agent.py` |
 | The loop around them | `loop.py` |
 
 Three processes take part. LIBERO's environment (Python 3.8) runs the episode; it starts a server for the policy (`scripts/policy_server.py`, JAX)
@@ -114,12 +115,12 @@ state. From there, whoever takes over steps the same simulator, for as many step
   answers in the place of its simulator, so that the agent starts from the true moment and every step is recorded. Only what differs between two versions of
   robosuite is adapted there.
 
-<p align="center"><img src="assets/harness.png" width="100%" alt="The agent's loop. Observation: the rules, the task, the pictures and what its last action brought back. Reasoning: a language model. Action: a piece of Python that uses tools to look, measure and move. Below, the stopped episode stands in for Fast-RUA's own simulator."/></p>
+Part **e** of the figure at the top shows its loop and three of its replies:
 
 | In the figure | Whose | Where |
 |---|---|---|
-| **1** Read: the rules, the robot's functions, the task | Fast-RUA | its prompts, given word for word |
+| Read: the rules, the robot's functions, the task | Fast-RUA | its prompts, given word for word |
 | The language model | Fast-RUA | its released weights; for the comparison, those of Qwen3.8, from which they were trained |
-| **2** Write: the closed Python session | Fast-RUA | its sandbox; up to 60 replies in 30 minutes |
-| **3** Act: look, measure, move | Fast-RUA | its robot functions, with SAM 3 for the outlines |
+| Write: the closed Python session | Fast-RUA | its sandbox; up to 60 replies in 30 minutes |
+| Act: look, measure, move | Fast-RUA | its robot functions, with SAM 3 for the outlines |
 | The episode, from the very step of the stop | ours | `handover/agent.py` in the place of its simulator, `scripts/hand_over.py` around it |

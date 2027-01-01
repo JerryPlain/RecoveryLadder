@@ -1,0 +1,185 @@
+% A frozen policy is watched by a value, corrected by searching in a world model, and handed over to an agent that writes code.
+\input{paper}
+\input{look}
+\definecolor{sun}{HTML}{E59A1C}\definecolor{sunline}{HTML}{C97F06}
+\newcommand{\cell}[3]{\definecolor{now}{RGB}{#1}\fill[now] (#2) rectangle ++(#3);}
+\input{pipeline_numbers}
+\newfontfamily\codefont{Inconsolatazi4-Regular.otf}[BoldFont=Inconsolatazi4-Bold.otf]
+\newcommand{\mono}{\codefont\fontsize{6.4}{7.9}\selectfont}
+\newcommand{\cl}[1]{\mbox{#1}\\}
+\tikzset{code/.style={sheet, anchor=north west, align=left, font=\mono, inner xsep=1mm, inner ysep=1mm},
+  said/.style={anchor=north west, align=left, font=\mono, text=soft, inner xsep=1mm, inner ysep=0pt}, head/.style={left word, font=\size\bfseries}}
+\newcommand{\icenet}[5]{\net{#1}{#2}{#3}{#4}{#5}{ice}{iceline}}
+\newcommand{\learnnet}[5]{\net{#1}{#2}{#3}{#4}{#5}{learn}{learnline}}
+\newcommand{\icewaist}[5]{\filldraw[fill=ice, draw=iceline, line width=0.6pt, rounded corners=0.35mm] (#1,#3-#4) -- (#1,#3+#4) -- ({(#1+#2)/2},#3+#5) -- (#2,#3+#4) -- (#2,#3-#4) -- ({(#1+#2)/2},#3-#5) -- cycle;}
+\newcommand{\shot}[4]{\node[inner sep=0pt, draw=#4, line width=0.8pt, fill=white] at (#1) {\includegraphics[width=#2]{pictures/#3}};}
+\newcommand{\key}[1]{\textcolor{blue}{\textbf{#1}}}
+\begin{document}
+\begin{paperfigure}
+  \useasboundingbox (0,0) rectangle (17.8,19.35);
+  \fill[region, cool] (0,15.15) rectangle (17.8,19.35);
+  \fill[region, warm] (0,10.95) rectangle (17.8,15.0);
+  \fill[region, mint] (0,6.7) rectangle (7.25,10.8);
+  \fill[region, mint] (7.4,6.7) rectangle (17.8,10.8);
+  \fill[region, plate] (0,0) rectangle (17.8,6.55);
+
+  % ------------------------------------------------ (a) the policy and the value
+  \begin{scope}[shift={(0,15.15)}]
+    \node[title] at (0.26,3.8) {(a) A value watches the frozen policy};
+    \frozenkey{14.75}{3.8} \trainedkey{16.3}{3.8}
+    \shot{1.0,2.72}{1.34cm}{camera-room.png}{ink!55}
+    \shot{1.0,1.28}{1.34cm}{camera-wrist.png}{ink!55}
+    \node[left word] at (0.3,0.24) {images, arm state};
+    \draw[wire, -] (1.72,2.0) -- (2.15,2.0); \draw[wire] (2.15,2.0) -- (2.15,2.68) -- (2.6,2.68); \draw[wire] (2.15,2.0) -- (2.15,1.15) -- (2.6,1.15);
+    \node[word] at (3.28,3.45) {\textit{“put the wine bottle on the rack”}}; \draw[wire] (3.45,3.34) -- (3.45,3.06);
+    \icewaist{2.68}{4.22}{2.68}{0.55}{0.34}\node at (3.45,2.68) {policy $\pi_{0.5}$}; \snow{4.06,3.02}{0.1}
+    \draw[wire] (4.28,2.68) -- (4.72,2.68);
+    \begin{scope}[shift={(4.8,2.26)}]\cellsPolicy \draw[ink, line width=0.9pt] (0,0) rectangle (0.95,0.84);\end{scope}
+    \node[word] at (5.9,3.2) {ten actions $a^\pi$}; \node[left word] at (4.8,1.97) {five executed};
+    \icenet{2.68}{3.72}{1.15}{0.6}{0.34}\node at (3.17,1.15) {SigLIP 2}; \snow{2.83,1.56}{0.1}
+    \draw[wire] (3.78,1.15) -- (4.22,1.15);
+    \begin{scope}[shift={(4.3,0.4)}]\cellsState\end{scope}\node[left word] at (3.86,0.14) {$s_t\in\mathbb R^{1544}$};
+    \draw[wire] (4.62,1.15) -- (5.02,1.15);
+    \foreach \i in {4,3,2,1,0} {\learnnet{5.1+0.09*\i}{5.85+0.09*\i}{1.05+0.06*\i}{0.5}{0.26}}
+    \node at (5.45,1.05) {$V$}; \node[left word] at (5.55,0.14) {mean of five};
+    \draw[wire] (6.36,1.15) -- (10.95,1.15);
+    \node[word] at (8.75,1.24) {$V(s_t)=1-2\gamma^{k}$,\quad $k$ steps to success};
+    \node[left word, text=soft, font=\ticks] at (7.18,0.82) {$-1$: done\qquad $+1$: never};
+    % how the value is learned
+    \node[sheet, minimum width=3.58cm, minimum height=1.82cm, anchor=south west] at (7.2,1.74) {};
+    \node[left word] at (7.3,3.3) {200 episodes of $\pi_{0.5}$ per task};
+    \foreach \y/\n/\c/\l in {2.9/success/blue/-1,2.55/failure/red/+1} {
+      \node[left word] at (7.3,\y) {\n};
+      \foreach \i in {0,...,7} \draw[fill=white, draw=ink, line width=0.35pt] (8.25+0.2*\i,\y-0.03) rectangle ++(0.2,0.2);
+      \draw[fill=\c, draw=ink, line width=0.35pt] (8.25+1.4,\y-0.03) rectangle ++(0.2,0.2); \node[left word, text=\c] at (9.91,\y) {$\ell=\l$};}
+    \node[left word] at (7.3,2.0) {\tight$V_t\leftarrow(1{-}\gamma)+\gamma\min\{\ell_t,\,V_{t+1}\}$};
+    \draw[wire, draw=learnline] (7.2,1.84) -- (6.05,1.84) -- (6.05,1.64);
+    % the value of the example
+    \begin{scope}[shift={(11.92,0.55)}]
+      \foreach \a in {56,72,77} \fill[sun!26] (0.067*\a,0) rectangle ++(0.34,2.45);
+      \draw[white, line width=0.5pt] (0.067*77,0) -- ++(0,2.45);
+      \draw[axis] (0,2.5) -- (0,0) -- (5.72,0);
+      \threshold \valueCurve
+      \foreach \v in {0,1} {\draw[axis] (0,2.45*\v) -- ++(-0.06,0); \node[tick, anchor=east] at (-0.1,2.45*\v) {\v};}
+      \foreach \t in {0,56,72,82} {\draw[axis] (0.067*\t,0) -- ++(0,-0.06); \node[tick, anchor=base] at (0.067*\t,-0.3) {\t};}
+      \node[tick, anchor=base] at (2.0,-0.3) {step $t$};
+      \node[right word] at (-0.28,1.15) {$V(s_t)$};
+      \node[left word, text=soft] at (0.3,2.56) {alarm threshold};
+      \draw[red, line width=0.9pt, fill=white] (0.067*56,\alarmheight) circle[radius=0.07]; \node[right word, text=red] at (0.067*55.2,2.08) {alarm};
+      \node[right word, text=sunline] at (4.66,2.56) {corrections (b)}; \node[right word, text=blue] at (5.76,2.56) {stop (c)};
+      \draw[blue, line width=0.9pt] (0.067*82,0) -- ++(0,2.45);
+    \end{scope}
+  \end{scope}
+
+  % ------------------------------------------------ (b) the search
+  \begin{scope}[shift={(0,10.95)}]
+    \node[title] at (0.26,3.65) {(b) Small corrections, searched in a world model};
+    \begin{scope}[shift={(0.35,1.45)}]\cellsDraws\end{scope}
+    \node[word] at (1.0,3.13) {256 draws}; \node[word] at (1.0,2.78) {$w\sim\mathcal N(\mu,\sigma^2)$}; \node[word, text=soft, font=\ticks] at (1.0,1.17) {13 directions};
+    \draw[wire] (1.73,2.05) -- (2.2,2.05);
+    \foreach \i in {2,1} \draw[fill=white, draw=iceline, line width=0.35pt] (2.3+0.09*\i,1.7+0.09*\i) rectangle ++(1.3,0.7);
+    \begin{scope}[shift={(2.3,1.7)}]\cellsBest\end{scope}
+    \node[word] at (3.02,2.78) {$a=a^\pi+Bw$};
+    \draw[wire] (3.85,2.05) -- (4.28,2.05);
+    \learnnet{4.35}{5.35}{2.05}{0.56}{0.56}\node[align=center] at (4.85,2.05) {world\\model $\varphi$};
+    \draw[wire] (4.85,3.0) -- (4.85,2.66); \node[word] at (4.85,3.08) {$s_t$};
+    \draw[wire] (5.41,2.05) -- (5.86,2.05);
+    \begin{scope}[shift={(5.94,1.3)}]\cellsImagined\end{scope}\node[word] at (6.59,2.92) {$\hat s_{t+1},\dots,\hat s_{t+10}$};
+    \draw[wire] (7.3,2.05) -- (7.72,2.05);
+    \learnnet{7.8}{8.5}{2.05}{0.5}{0.26}\node at (8.14,2.05) {$V$};
+    \draw[wire] (8.56,2.05) -- (9.0,2.05); \node[left word] at (9.08,1.98) {$J=\sum\limits_{j=1}^{10}V(\hat s_{t+j})$};
+    \draw[wire] (10.94,2.05) -- (11.3,2.05);
+    % the rounds
+    \begin{scope}[shift={(11.72,1.35)}]
+      \draw[axis] (0,1.35) -- (0,0) -- (2.1,0); \rounds
+      \foreach \v in {2,4,6} {\draw[axis] (0,0.235*\v-0.3525) -- ++(-0.05,0); \node[tick, anchor=east] at (-0.1,0.235*\v-0.3525) {\v};}
+      \foreach \r in {1,...,5} \node[tick, anchor=base] at (0.42*\r-0.22,-0.28) {\r};
+      \node[word] at (1.05,1.5) {$J$ in five rounds};
+    \end{scope}
+    % the loop
+    \draw[wire, sunline, line width=0.8pt] (12.77,0.92) -- (12.77,0.42) -- (1.0,0.42) -- (1.0,1.05);
+    \node[fill=warm, inner xsep=1.5mm, inner ysep=0pt] at (8.6,0.42) {the 26 candidates with the lowest $J$ give the next $\mu$ and $\sigma$};
+    \node[formula, anchor=south west, inner xsep=1mm, inner ysep=0.9mm] at (2.45,0.68) {\tight train $\varphi$:\quad $\sum_{j\le\kappa}\lVert\hat s_{t+j}-s_{t+j}\rVert^2,\ \ \kappa=1,2,4,8,16$};
+    % the picture
+    \draw[wire] (13.95,2.05) -- (14.37,2.05);
+    \shot{16.0,2.2}{3.05cm}{search.png}{ink!55}
+    \draw[gray, line width=1.4pt] (14.6,0.72) -- ++(0.17,0); \node[left word] at (14.83,0.65) {$a^\pi$}; \draw[sun, line width=1.6pt] (15.3,0.72) -- ++(0.17,0); \node[left word] at (15.53,0.65) {best};
+    \draw[ink, line width=1pt] (17.53-3.05*\onecentimetre*3,0.72) -- (17.53,0.72); \node[right word] at (17.53-3.05*\onecentimetre*3-0.08,0.65) {3\,cm};
+    \node[left word] at (14.48,0.28) {first five steps executed};
+  \end{scope}
+
+  % ------------------------------------------------ (c) the stop rule
+  \begin{scope}[shift={(0,6.7)}]
+    \node[title] at (0.26,3.7) {(c) When the corrections stop};
+    \foreach \x/\n/\t/\r/\c in {0.8/One/56/1.04/ink,2.95/Two/72/-1.06/red,5.1/Three/77/0.00/red} {
+      \begin{scope}[shift={(\x,1.5)}]
+        \draw[axis] (0,1.5) -- (0,0) -- (1.52,0); \csname judged\n\endcsname
+        \node[word] at (0.72,1.68) {step \t}; \node[word, text=\c] at (0.72,-0.34) {$\rho=\r$};
+      \end{scope}}
+    \foreach \v in {0,1} {\draw[axis] (0.8,1.5+1.45*\v) -- ++(-0.06,0); \node[tick, anchor=east] at (0.7,1.5+1.45*\v) {\v};}
+    \node[right word] at (0.66,2.16) {$V$};
+    \node[left word] at (0.3,0.42) {\tight$\displaystyle\rho=\frac{V(s_t)-V(s_{t+5})}{V(s_t)-V(\hat s_{t+5})}$};
+    \draw[ink, line width=1pt] (3.18,0.72) -- ++(0.35,0); \node[left word] at (3.6,0.66) {measured};
+    \draw[sunline, line width=0.9pt, dash pattern=on 2pt off 1.3pt] (5.0,0.72) -- ++(0.35,0); \node[left word] at (5.42,0.66) {imagined};
+    \node[left word] at (3.18,0.24) {stop: $\rho<\frac14$ twice in a row};
+  \end{scope}
+
+  % ------------------------------------------------ (d) who goes on
+  \begin{scope}[shift={(7.4,6.7)}]
+    \node[title] at (0.26,3.7) {(d) Who takes over at the stop};
+    \shot{1.45,2.1}{2.3cm}{stop.png}{ink!55}
+    \node[word] at (1.45,3.24) {step 82};
+    \foreach \x/\p/\c/\t/\r in {4.5/policy/red/$\pi_{0.5}$ goes on/fails,6.85/restart/red/fresh start/fails,9.2/agent/blue/the agent (e)/succeeds} {
+      \shot{\x,2.1}{2.15cm}{\p.png}{\c}
+      \node[word] at (\x,3.24) {\t};
+      \draw[wire] (\x,0.68) -- (\x,1.14); \node[left word, text=\c] at (\x+0.12,0.8) {\r};}
+    \draw[wire, -] (1.45,1.08) -- (1.45,0.68) -- (9.2,0.68);
+    \node[word] at (5.2,0.24) {the recorded actions are replayed, so that all start from the same state, bit for bit};
+  \end{scope}
+
+  % ------------------------------------------------ (e) the agent
+  \node[title] at (0.26,6.15) {(e) The agent Fast-RUA writes code that calls the robot's functions};
+  \node[sheet, minimum width=1.4cm, minimum height=1.08cm, anchor=south west] at (0.3,4.48) {};
+  \node[left word] at (0.4,5.27) {rules}; \node[left word] at (0.4,4.93) {functions}; \node[left word] at (0.4,4.59) {task};
+  \draw[wire] (1.76,5.02) -- (2.14,5.02);
+  \icenet{2.22}{3.98}{5.02}{0.5}{0.5}\node[align=center] at (3.06,5.02) {language\\model}; \snow{3.83,5.38}{0.1}
+  \node[word] at (3.1,5.68) {Fast-RUA (or Qwen3.8)};
+  \draw[wire, blue] (4.04,5.02) -- (4.42,5.02);
+  \node[sheet, minimum width=1.5cm, minimum height=0.86cm, anchor=south west] at (4.5,4.59) {};
+  \foreach \y/\w in {5.26/1.0,5.1/0.75,4.94/1.15,4.78/0.6} \draw[soft, line width=0.7pt] (4.65,\y) -- ++(\w,0);
+  \node[word] at (5.4,5.68) {Python};
+  \draw[wire, blue] (5.25,4.54) -- (5.25,4.24);
+  \draw[fill=white, draw=line, line width=0.5pt] (0.3,1.5) rectangle (6.0,4.18);
+  \node[left word] at (0.42,3.89) {closed session, variables are kept};
+  \draw[line, line width=0.4pt] (1.92,1.62) -- (1.92,3.72) (4.08,1.62) -- (4.08,3.72);
+  \node[head] at (0.42,3.48) {look}; \node[head] at (2.04,3.48) {measure}; \node[head] at (4.2,3.48) {move};
+  \node[left word, font=\mono] at (0.42,3.14) {look}; \node[left word, font=\mono] at (0.42,2.86) {state};
+  \node[left word, font=\mono] at (2.04,3.14) {find}; \node[left word, font=\mono] at (2.04,2.86) {measure}; \node[left word, font=\mono] at (2.04,2.58) {to\_world};
+  \node[left word, font=\mono] at (4.2,3.14) {goto}; \node[left word, font=\mono] at (4.2,2.86) {gripper}; \node[left word, font=\mono] at (4.2,2.58) {home};
+  \node[left word] at (0.42,2.05) {pictures,}; \node[left word] at (0.42,1.73) {pixel grid};
+  \icenet{3.08}{3.96}{2.9}{0.36}{0.24}\node at (3.47,2.87) {SAM 3}; \snow{3.84,3.24}{0.085}
+  \node[left word] at (2.04,2.05) {outline + depth}; \node[left word] at (2.04,1.73) {= place, size};
+  \node[left word] at (4.2,2.05) {straight lines,}; \node[left word] at (4.2,1.73) {cost steps};
+  \draw[fill=mint, draw=green, line width=0.6pt] (0.3,0.25) rectangle (6.0,0.82); \node[word] at (3.15,0.46) {the stopped episode in its simulator};
+  \draw[wire] (1.0,0.88) -- (1.0,1.44); \node[left word] at (1.1,1.08) {images}; \draw[wire] (2.9,0.88) -- (2.9,1.44); \node[left word] at (3.0,1.08) {depth}; \draw[wire, blue] (4.85,1.44) -- (4.85,0.88); \node[left word, text=blue] at (4.95,1.08) {actions};
+  \draw[wire, green] (2.95,4.24) -- (2.95,4.46); \node[right word, text=green] at (2.83,4.25) {prints, pictures};
+
+  % three replies
+  \begin{scope}[shift={(6.42,0)}]
+    \draw[line, line width=0.4pt] (-0.26,0.25) -- (-0.26,5.85);
+    \node[head] at (0,5.68) {reply 10}; \node[head] at (3.88,5.68) {reply 11}; \node[head] at (7.12,5.68) {reply 12 of 16};
+    \node[code] at (0,5.55) {\cl{robot.goto((0.600,-0.011,0.230),}\cl{\ \ pitch=90,yaw=0,grip='open')}\cl{robot.look('wrist',grid=True)}\mbox{robot.measure('wine bottle')}};
+    \node[code] at (3.88,5.55) {\cl{for p in [(335,190),}\cl{\ \ (320,220),(300,260),}\cl{\ \ (280,300),(265,330),}\cl{\ \ (270,320)]:}\mbox{\ robot.to\_world('wrist',p)}};
+    \node[code] at (7.12,5.55) {\cl{m=robot.goto((\key{0.584,-0.020},0.020),}\cl{\ \ pitch=90,\key{yaw=-24},grip='open')}\cl{if m.ok:}\cl{\ g=robot.gripper('close')}\cl{\ if g.holding: robot.goto(}\mbox{\ \ (0.584,-0.020,0.380))}};
+    \draw[wire, green] (0.16,4.18) -- (0.16,3.86); \draw[wire, green] (4.04,3.9) -- (4.04,3.58); \draw[wire, green] (7.28,3.62) -- (7.28,3.3);
+    \node[said] at (0,3.78) {\cl{wine bottle}\cl{center (0.641,-0.057,0.023)}\cl{size 0.141×0.034×0.017}\mbox{\key{grip\_yaw -24°}}};
+    \node[said] at (3.88,3.5) {\cl{(265,330) Spot}\cl{(\key{0.584,-0.020},0.026)}\mbox{from wrist}};
+    \node[said] at (7.12,3.22) {\cl{Grip: closed on something}\mbox{\textasciitilde3.8 cm wide (holding)}};
+    \shot{1.14,1.3}{2.08cm}{agent-wrist.jpg}{ink!55}
+    \shot{5.02,1.3}{2.08cm}{agent-wrist.jpg}{ink!55}
+    \foreach \u/\v in {335/190,320/220,300/260,280/300,270/320} \filldraw[draw=white, line width=0.4pt, fill=sun] ({5.02-1.04+2.08*\u/512},{1.3+1.04-2.08*\v/512}) circle[radius=0.045];
+    \filldraw[draw=white, line width=0.5pt, fill=blue] ({5.02-1.04+2.08*265/512},{1.3+1.04-2.08*330/512}) circle[radius=0.065];
+    \shot{8.38,1.3}{2.46cm}{lifted.png}{blue}
+  \end{scope}
+\end{paperfigure}
+\end{document}

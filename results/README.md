@@ -3,7 +3,7 @@
 One row per episode, and everything the README reports is computed from these files:
 
     python scripts/report/tables.py       writes tables.md
-    python scripts/report/figures.py      draws the figures of the README
+    python scripts/paper_figures/draw.py  draws the two large figures of the README
 
 | File | Episodes | Columns |
 |---|---|---|

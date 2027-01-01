@@ -61,7 +61,7 @@ another model: `AGENT_MODEL` its folder, `AGENT_NAME` its name.
 ```bash
 pip install -e ".[report]"
 python scripts/report/tables.py
-python scripts/report/figures.py
+python scripts/paper_figures/draw.py     # the two large figures of the README, needs lualatex and PyMuPDF
 ```
 
 These read the ledgers in [`results/`](../results), so they need none of the above.
@@ -79,9 +79,7 @@ for k in $(seq 0 23); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render
 for k in $(seq 0 39); do MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/clip.py --out clip --part $k 40 & done; wait
 "$LIBERO_PYTHON" scripts/report/clip.py --out clip --encode             # docs/assets/clip.mp4: one shot, no words
 MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/render_stills.py t5_val277 --out stills
-"$MODELS_PYTHON" scripts/report/figures.py --scenes stills              # with the two figures that show scenes
-"$MODELS_PYTHON" scripts/report/pipeline.py --scenes stills             # the figure of the method
-"$MODELS_PYTHON" scripts/report/harness.py                              # the figure of the agent
+"$MODELS_PYTHON" scripts/report/figures.py --scenes stills              # docs/assets/settings.png: the three settings
 MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/imagine.py t0_s17 t9_s18 t5_s18 --draw seen     # where the world model saw the hand go:
 "$MODELS_PYTHON" scripts/report/imagine.py t0_s17 t9_s18 t5_s18 --from seen                      # results/moments/<episode>_imagined.npz
 MUJOCO_GL=osmesa "$LIBERO_PYTHON" scripts/report/export_demo.py t0_s17 t9_s18 t5_s18     # docs/demo/data

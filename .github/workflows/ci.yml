@@ -29,8 +29,6 @@ jobs:
         run: pytest -q
       - name: The tables follow from the ledgers
         run: python scripts/report/tables.py > /dev/null && git diff --exit-code results/tables.md
-      - name: The figures can be drawn
-        run: python scripts/report/figures.py
 
   simulator:
     # the half that runs in LIBERO's environment, on its Python

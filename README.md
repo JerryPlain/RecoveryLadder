@@ -27,19 +27,19 @@ A robot policy that was trained on demonstrations often fails when the scene dif
 unusual pose or a cabinet stands in another place. The usual remedy is to collect more data and to train the policy again. RecoveryLadder leaves the
 policy unchanged and helps it while it is acting.
 
-The help comes in two stages. First, the robot corrects the next few movements of the policy by a few centimetres. These *small corrections* are
-cheap, but they can only repair small errors. When they no longer help, a *robot-use agent* takes over the arm. This is a language model that looks at
-the camera images and writes code to move the robot. It can deal with a changed scene, but it needs about two minutes for one attempt.
+The help comes in two stages:
+
+1. **Small corrections.** The robot changes the next few movements of the policy by a few centimetres. This is cheap, but it can only repair small errors.
+2. **A robot-use agent.** When the corrections no longer help, a language model takes over the arm. It looks at the camera images and writes code to move
+   the robot. It can deal with a changed scene, but it needs about two minutes for one attempt.
 
 We tested this in simulation on four tasks of the [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) benchmark with
-[π0.5](https://github.com/Physical-Intelligence/openpi), a published vision-language-action model (VLA). When the arm starts in a twisted pose, π0.5
-alone succeeds in 54.2 % of the episodes. Small corrections raise this success rate to 61.8 %, and to 66.3 % if they are stopped as soon as they no
-longer help. When objects have swapped places, small corrections rescued none of 60 failed episodes, while the agent rescued 40 of them.
+[π0.5](https://github.com/Physical-Intelligence/openpi), a published vision-language-action model (VLA):
 
-<p align="center"><img src="docs/assets/takeaway.png" width="100%" alt="Rescued episodes for two kinds of failure. When the arm starts twisted, small corrections rescue 263 of 550 failures, or 48 per cent, and the agent has not been run. When objects have swapped places, small corrections rescue 0 of 60 failures, and the agent that takes over afterwards rescues 40 of 60, or 67 per cent."/></p>
-
-<sub>An *episode* is one attempt at a task, and it is *rescued* if the policy alone fails in it but succeeds with the help. "Two broken promises" in
-the figure stands for our [stop rule](#c-stopping-the-corrections).</sub>
+- When the arm starts in a twisted pose, π0.5 alone succeeds in 54.2 % of the episodes. Small corrections raise this to 61.8 %, and to 66.3 % if they are
+  stopped as soon as they no longer help.
+- When objects have swapped places, small corrections rescue none of 60 failed episodes. The agent rescues 40 of them, although only 18 of these rescues
+  still count [after the hand has let go](#limitations).
 
 The small corrections follow the paper [Back on Track](https://arxiv.org/abs/2610.19579), which we reimplemented independently of its authors, and the
 agent is the released [Fast-RUA](https://github.com/roboterax/Fast-RUA). Our own part is the rule that stops the corrections, and a comparison in
@@ -58,41 +58,47 @@ predicted, more corrections will probably not help either.
 
 ## Method
 
-<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="The method in four parts. a, Watch: the policy proposes ten actions, and the value function V estimates from the camera images and the arm state how far the robot is from success. b, Correct: the world model predicts the result of 256 changed action sequences, V scores them, and the first five steps of the best one are executed. c, Judge: the measured decrease of V is compared with the predicted one. d, Hand over: the agent takes over, or for comparison the policy goes on or makes a fresh start."/></p>
+<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="Pipeline in five parts. a: the frozen policy proposes ten actions, and a value estimates from images and arm state how far the robot is from success; an alarm rings at step 56. b: a world model predicts the outcome of 256 changed action sequences, and the best one is executed. c: the measured fall of the value is compared with the predicted one, and after two disappointments the corrections stop. d: from the stop, the policy goes on, makes a fresh start, or the agent takes over; only the agent succeeds. e: the agent Fast-RUA writes Python that looks, measures and moves."></p>
 
-The figure shows the four parts of the method. We explain them with one recorded episode (the second one in [this video](docs/assets/hero.mp4)). The
-instruction is "put the wine bottle on the rack", but the rack has swapped places with the cabinet, and the bottle with the bowl.
+<sub>A value function watches the policy (a). When an alarm rings, small corrections are searched in a world model (b). If they do not keep what was predicted, they stop (c), and somebody else continues from there (d), for example an agent that writes code (e).</sub>
 
-Two small networks are trained for each task, both on 200 episodes of the policy:
+<details>
+<summary>What each part of the figure shows</summary>
+<br>
 
-| Network | Input | Output |
-|---|---|---|
-| **Value function** $V$, mean of five networks | state $s_t$ | how far the robot is from success |
-| **World model** $\varphi$ | state $s_t$ and action $a_t$ | predicted next state $\hat{s}_{t+1}$ |
+- **(a)** The frozen policy π<sub>0.5</sub> proposes ten actions, of which five are executed. A value V estimates from the camera images and the arm state how many steps the robot still needs. It is the mean of five networks, trained on 200 episodes of the policy per task that are only labelled as success or failure (ℓ = −1 for the last state of a success, +1 for all others at the start). When the mean of the last three values rises above the threshold, an alarm starts a correction, here at step 56.
+- **(b)** A correction adds a small change to the policy's actions, along the 13 directions in which recorded actions vary most. The world model φ predicts ten steps for each of 256 candidates, V scores the predicted states, and the best 26 set the next round. The picture shows the predicted paths of the hand in the first round.
+- **(c)** After five steps, ρ compares how much the value has fallen with how much the world model had predicted. Two corrections in a row with ρ below one quarter end the corrections.
+- **(d)** From the stop, the episode is continued in several ways that start from exactly the same state: the policy goes on, the arm returns home and the policy starts again, or an agent takes over.
+- **(e)** The agent is the released <a href="https://github.com/roboterax/Fast-RUA">Fast-RUA</a> with 27 billion parameters, which we use unchanged. In each round, its language model reads the printed results and pictures of the last round and answers with a short piece of Python. The code calls functions that take pictures, measure objects with SAM 3 and the depth image, or move the arm. Three of its 16 replies are shown, without the print calls and one picture call. In reply 12 it uses the grip angle from reply 10 and a position that it read from the picture in reply 11 (blue). For comparison, the same functions are given to Qwen3.8, the general language model from which Fast-RUA was trained.
 
-A *state* consists of 1,544 numbers that describe the two camera images (features of the image encoder SigLIP 2) and the pose of the arm. An *action*
-is one small movement of the hand.
+</details>
 
-### a. Monitoring the policy with a value function
+We explain the five parts with one recorded episode (the second one in [this video](docs/assets/hero.mp4)). The instruction is "put the wine bottle on the
+rack", but the rack has swapped places with the cabinet, and the bottle with the bowl. All formulas and settings are listed in
+[`docs/architecture.md`](docs/architecture.md), and the [interactive demo](https://jerryplain.github.io/RecoveryLadder/) shows three rescues step by step.
+
+### (a) Watching the policy
 
 π0.5 receives two camera images, the pose of the arm and the instruction, and returns the next ten actions. The robot executes five of them and then
 asks again. The policy does not report when something goes wrong, so the robot needs another signal.
 
-This signal is the *value function* $V$, which estimates at every step how far the robot is from success, between −1 (the task is done) and +1 (it
-will never be done). To train it, one only needs to know for each episode whether it succeeded. A correction starts when $V$ rises above a threshold.
-The threshold falls during the episode, because a robot that is still far from success after 100 steps has probably run into a problem. In the
-example, a correction starts at step 56, while the hand is reaching for the bottle.
+This signal is the *value function* $V$, a small network that estimates at every step how far the robot is from success, between −1 (the task is done) and
++1 (it will never be done). It is trained for each task on 200 episodes of the policy, and one only needs to know whether each of them succeeded.
 
-### b. Correcting the actions with a world model
+A correction starts when $V$ rises above a threshold. The threshold falls during the episode, because a robot that is still far from success after 100
+steps has probably run into a problem. In the example, the alarm rings at step 56, while the hand is reaching for the bottle.
+
+### (b) Searching for a correction
 
 The robot now needs a better movement than the one that the policy proposes. Trying several movements on the robot itself could do harm, so they are
-tried in the *world model* $\varphi$. The search uses the *cross-entropy method*. It draws 256 small random changes of the ten proposed actions, and
-the world model predicts the next ten states for each of them. The changes are ranked by the sum of $V$ over these states, and the next 256 are drawn
-around the best 26. After five rounds, the robot executes the first five actions of the best sequence, and then π0.5 goes on.
+tried in a *world model* $\varphi$, a second network that predicts the next state from the current state and an action.
 
-When the arm starts in a twisted pose, these corrections raise the success rate from 54.2 to 61.8 %.
+The search uses the *cross-entropy method*. It draws 256 small random changes of the ten proposed actions, and the world model predicts the next ten states
+for each of them. The changes are ranked by the sum of $V$ over these states, and the next 256 are drawn around the best 26. After five rounds, the robot
+executes the first five actions of the best sequence, and then π0.5 goes on.
 
-### c. Stopping the corrections
+### (c) Stopping the corrections
 
 The world model can be wrong, and a movement that looks good in the prediction may change nothing or even do harm. Our rule therefore compares each
 prediction with the outcome. Before a correction, the world model predicts the value after five steps, $`V(\hat{s}_{t+5})`$. Five steps later, the
@@ -104,35 +110,35 @@ says how much of the predicted decrease has been reached. If it is **below one q
 corrections in this episode. The same ratio is used in *trust-region methods* in optimization, where it decides how large the next step may be. The
 rule needs no additional network.
 
-<p align="center"><img src="docs/assets/stop_rule.png" width="100%" alt="The value over the first 82 steps of the example episode, the falling alarm threshold, and three corrections. The first was predicted to lower the value by 0.73 and lowered it by 0.76. The second was predicted to lower it by 0.42, but the value rose by 0.45. The third was predicted to lower it by 0.83 and changed nothing. The corrections stop at step 82."/></p>
+In the example, the first correction works as predicted ($`\rho = 1.04`$). During the second one the value rises, and the third one has no effect, so the
+corrections are stopped at step 82.
 
-<sub>"Promised" is the predicted decrease of the value and "delivered" the actual one. The curve is averaged over three steps.</sub>
+### (d) Continuing from the stop
 
-In the example, the first correction works as predicted. During the second one the value rises, and the third one has no effect, so the corrections
-are stopped at step 82. Over all episodes with a twisted pose, the rule raises the success rate from 61.8 to 66.3 %, although the robot then makes
-81 % fewer corrections.
+An agent now takes over the arm. To see how much it contributes, we also continued the stopped episodes without it. Either the policy goes on without any
+help, or it makes a *fresh start*, for which the gripper opens, the arm returns to its home pose and the policy tries again.
 
-### d. Handing over to an agent
+All continuations start from exactly the same state, including the controller and the gripper. To reach it, the episode is replayed with the recorded
+actions, and the replay has to match the recording bit for bit.
+
+### (e) The agent
 
 If the objects stand in other places, the robot has to look again and find out where everything is. For this we use Fast-RUA, a language model with 27
-billion parameters that its authors trained to control robots. It takes over the arm at the step at which the corrections were stopped.
+billion parameters that its authors trained to control robots. It works in rounds, as in [ReAct](https://arxiv.org/abs/2210.03629). In each round it
+receives the results of its last action, decides what to do next, and answers with a short piece of Python, as in
+[CodeAct](https://arxiv.org/abs/2402.01030). The code calls functions of three kinds:
 
-<p align="center"><img src="docs/assets/harness.png" width="100%" alt="One round of the agent. Observation: the rules, the task, two camera images and the results of the last action. Reasoning: a language model with 27 billion parameters. Action: a piece of Python that calls functions to look, to measure and to move. The stopped episode replaces the simulator of Fast-RUA."/></p>
+| Functions | What they do |
+|---|---|
+| `look`, `state` | take a camera image, with a grid of pixel coordinates if wanted, and read the pose of the arm |
+| `find`, `measure`, `to_world` | outline an object with the segmentation model SAM 3, and compute its place and size with the depth image |
+| `goto`, `gripper`, `home` | move the hand on a straight line, open or close the gripper, return to the home pose |
 
-The agent works in rounds, as in [ReAct](https://arxiv.org/abs/2210.03629). In each round it receives the results of its last action, for example new
-camera images, decides what to do next, and answers with a short piece of Python, as in [CodeAct](https://arxiv.org/abs/2402.01030). The code calls
-functions that take images, measure objects or move the arm. The figure shows round 12 of 16, in which it moves the hand to the bottle and closes the
-gripper only if the hand has arrived. We use Fast-RUA unchanged, except that our stopped episode replaces its simulator (the blue box in the figure).
+In the example, the agent measures the bottle in its tenth reply and learns that the hand has to turn by −24&deg;. In the next reply it reads the position
+of a point on the bottle from the image. In the twelfth, it moves the hand there and closes the gripper, but only if the hand has arrived.
 
-To see how much the agent itself contributes, we also continued the stopped episodes without it. Either the policy goes on without any help, or it
-makes a *fresh start*, for which the gripper opens, the arm returns to its home pose and the policy tries again. All continuations start from exactly
-the same state, including the controller and the gripper. To reach it, the episode is replayed with the recorded actions, and the replay has to match
-the recording bit for bit. When objects have swapped places, the agent rescued 40 of 60 stopped episodes in this comparison, and the policy rescued
-none of them in either way.
-
-All formulas and settings are listed in [`docs/architecture.md`](docs/architecture.md), together with our choices where the Back on Track paper leaves
-something open. There, the two stages are called the first and the second *rung* of the ladder. The
-[interactive demo](https://jerryplain.github.io/RecoveryLadder/) shows three rescues step by step.
+We use Fast-RUA unchanged, except that our stopped episode replaces its simulator. For comparison, the same functions are given to Qwen3.8, the general
+language model from which Fast-RUA was trained.
 
 ## Experimental setup
 
@@ -149,12 +155,27 @@ A single episode can be repeated with the same result, because all its random nu
 
 ## Results
 
+<p align="center"><img src="docs/assets/results.png" width="100%" alt="Results in six parts. a: value over the steps of 300 episodes. b: success rates on four tasks, on average 54 per cent for the policy alone, 62 with corrections and 66 with corrections that stop. c: number of corrections, 21,432 without and 4,074 with the rule. d: rescued and lost episodes per task. e: differences with confidence intervals. f: stopped failures that were rescued; when objects have swapped places, the agent rescues 40 of 60 and the policy none."></p>
+
+<sub>The value function (a), corrections with and without the stop rule (b to e), and what happens after the stop (f).</sub>
+
+<details>
+<summary>What each part of the figure shows</summary>
+<br>
+
+- **(a)** The value in 300 episodes of the policy on the bottle task, averaged over three steps. The alarm rings in 142 of 144 failures, but also in 95 of 156 successes.
+- **(b)** Success rates when the arm starts twisted, with 95 % confidence intervals. Without the stop rule, corrections lower the success rate on t3 and t5.
+- **(c)** The number of corrections in each of the 1,200 episodes. The rule avoids 81 % of them.
+- **(d)** Episodes whose outcome differs from that of the policy alone.
+- **(e)** Differences of the mean success rate, with 95 % confidence intervals, paired by episode.
+- **(f)** Each cell is one stopped failure, continued from the same state. When the arm was only twisted, a fresh start rescues 28 of 40 episodes. When objects have swapped places, the policy rescues none, and the agent Fast-RUA rescues 40 of 60. White dots mark the 18 rescues that still count after the gripper has opened and the hand has risen.
+
+</details>
+
 All numbers are from **validation** episodes. One script computes them from the files in [`results/`](results), which contain one row for each
-episode.
+episode. An episode is *rescued* if the policy alone fails in it but succeeds with the help.
 
 ### Small corrections with and without the stop rule
-
-<p align="center"><img src="docs/assets/results.png" width="100%" alt="Bar charts of the success rate for each task and on average, for the policy alone, with corrections and with corrections that stop, and of the number of corrections made. The same numbers are in the table below."/></p>
 
 | askew, 300 episodes per task | π0.5 alone | + corrections | + corrections that stop |
 |---|:---:|:---:|:---:|
@@ -168,9 +189,11 @@ episode.
 <sub>95 % confidence intervals, paired by episode: corrections that stop are 4.5 points better than corrections without the rule (2.9 to 6.2) and 12.1
 points better than the policy alone (9.0 to 15.1).</sub>
 
-Corrections can also do harm. Without the rule, t3 and t5 end up below the policy alone. With the rule, t3 recovers most of this loss and t5 all of
-it, but t0 loses four points. Compared with the policy alone, 263 of its 550 failures are now rescued, and 128 of these needed only one or two
-corrections. On the other hand, 118 of its 650 successes are lost.
+With the stop rule, the robot makes 81 % fewer corrections, and the success rate is higher. The reason is that corrections can also do harm. Without the
+rule, t3 and t5 end up below the policy alone. With the rule, t3 recovers most of this loss and t5 all of it, but t0 loses four points.
+
+Compared with the policy alone, 263 of its 550 failures are now rescued, and 128 of these needed only one or two corrections. On the other hand, 118 of
+its 650 successes are lost.
 
 ### After the corrections have been stopped
 
@@ -181,13 +204,12 @@ corrections. On the other hand, 118 of its 650 successes are lost.
 | agent with a general language model, not trained for robots | not measured | 1 / 60 |
 | agent Fast-RUA | not measured | **40 / 60** |
 
-In the askew setting, the policy mostly needs a better starting position, and after a fresh start it succeeds in 28 of 40 stopped episodes.
+When the arm starts twisted, the policy mostly needs a better starting position. After a fresh start, it succeeds in 28 of 40 stopped episodes.
 
-In the swapped setting, the policy alone fails in all 60 episodes. Without the rule, the robot makes up to 55 corrections in one episode and still
-rescues none. With the rule, the corrections are stopped in all 60. On t0 the hand always goes to the place where the drawers used to be, and on t5
-and t9 it gets close to the plate or the bottle but does not complete the task. A fresh start does not change this, whereas the agent rescues 40
-episodes. The functions for looking, measuring and moving are not sufficient for this, because the general language model from which Fast-RUA was
-trained can call the same ones and rescued only one episode.
+When objects have swapped places, the policy alone fails in all 60 episodes. Without the rule, the robot makes up to 55 corrections in one episode and still
+rescues none. In the drawer task, for example, the hand always goes to the place where the drawers used to be. A fresh start does not change this, whereas
+the agent rescues 40 episodes. The functions for looking, measuring and moving are not sufficient for this, because the general language model
+can call the same ones and rescued only one episode.
 
 The results for each task, with confidence intervals and times, are in [`results/tables.md`](results/tables.md).
 
@@ -266,7 +288,7 @@ sbatch slurm/agent.sbatch --source runs/swapped/evaluate/*_t9_ladder --draw 20 -
 ```bash
 pip install -e ".[report]"
 python scripts/report/tables.py       # results/tables.md, from the files with one row per episode
-python scripts/report/figures.py      # docs/assets
+python scripts/paper_figures/draw.py  # the two large figures above, needs lualatex and PyMuPDF
 ```
 
 #### 5 · Train the networks for another task
